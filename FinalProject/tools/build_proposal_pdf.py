@@ -45,7 +45,29 @@ BANNER = (
 #: legible in print; paragraphs and list items are not split across pages.
 STYLE = ("<style>img { max-height: 3.0in; } img[alt=\"Pipeline architecture\"] { max-height: 4.6in; } "
          "table { font-size: 8.2pt; } "
-         "p, li { break-inside: avoid; orphans: 2; widows: 2; }</style>")
+         "p, li { break-inside: avoid; orphans: 2; widows: 2; } p:has(+ ul) { break-after: avoid; }</style>")
+
+
+#: Spans kept on one line in the PDF only (the Markdown keeps ordinary spaces):
+#: tuples such as "(32, 4)" or "(b, r)", short equations such as "k = 5", and "E1-E6".
+_NBSP = "\u00a0"
+_KEEP_TOGETHER = [
+    (re.compile(r"\((\w+), (\w+)\)"), "(\\1," + _NBSP + "\\2)"),
+    (re.compile(r"\b([A-Za-z]) = (?=[\d(])"), "\\1" + _NBSP + "=" + _NBSP),
+    (re.compile(r"\bE1-E6\b"), '<span style="white-space:nowrap">E1-E6</span>'),
+]
+
+
+def keep_together(text: str) -> str:
+    """Return ``text`` with non-breaking spaces in the spans above.
+
+    Examples:
+        >>> keep_together("at (32, 4) with k = 5") == "at (32,\u00a04) with k\u00a0=\u00a05"
+        True
+    """
+    for pattern, replacement in _KEEP_TOGETHER:
+        text = pattern.sub(replacement, text)
+    return text
 
 
 def body_words(text: str) -> int:
@@ -79,6 +101,8 @@ def main() -> int:
         raise SystemExit(f"proposal.md contains {len(dashes)} en or em dashes; use plain hyphens")
     print(f"proposal body: {body_words(text)} words")
     lines = text.split("\n")
+    head, body = lines[0], keep_together("\n".join(lines[1:])).split("\n")
+    lines = [head] + body
     if not lines[0].startswith("# "):
         raise SystemExit("proposal.md must start with its H1 title")
     lines.insert(1, "\n" + BANNER + "\n\n" + STYLE + "\n")

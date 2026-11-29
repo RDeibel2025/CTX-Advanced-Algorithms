@@ -27,6 +27,10 @@ module (`src/randomized/minhash_similarity.py`) from one pair to a whole corpus 
 From the repository root, with the course virtualenv (Python 3.12):
 
 ```bash
+python3.12 -m venv algorithms_course   # once, if it does not exist yet (see the root README Setup)
+```
+
+```bash
 source algorithms_course/bin/activate
 ```
 
@@ -35,7 +39,9 @@ pip install -r FinalProject/requirements.txt
 ```
 
 Only NumPy, pandas, matplotlib and pytest are used by the code, plus nbformat, nbclient, nbconvert and ipykernel to
-execute the notebook. Everything else is the Python standard library (`hashlib`, `logging`, `tracemalloc`).
+execute the notebook, and Markdown with headless Google Chrome to rebuild the proposal PDF (through the
+repository's `tools/md_to_pdf.py`). Everything else is the Python standard library (`hashlib`, `logging`,
+`tracemalloc`).
 
 ## Run
 

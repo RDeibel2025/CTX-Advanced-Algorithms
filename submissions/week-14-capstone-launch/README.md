@@ -15,8 +15,12 @@ No ZIP. The deliverables are in the public repository at
 - the experimental plan (`analysis/experiments.ipynb`, committed with outputs);
 - the synthetic sample data (`data/`) and the early results (`results/`).
 
-Regenerate the PDF from `FinalProject/` with:
+Regenerate the PDF from `FinalProject/` and refresh this copy with:
 
 ```bash
 python tools/build_proposal_pdf.py
+```
+
+```bash
+cp docs/proposal.pdf ../submissions/week-14-capstone-launch/Deibel_CSC5300_Week14_Capstone_Proposal.pdf
 ```

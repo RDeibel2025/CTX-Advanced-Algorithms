@@ -34,7 +34,7 @@ seed 42).
 
 ## Planned real dataset (roadmap Week 2, not downloaded yet)
 
-Nothing real is downloaded for this first prototype. The real corpus is
+Nothing real is downloaded for this first prototype. The real corpus will be
 chosen in Week 2 of the roadmap, depending on licensing and size:
 
 - **Candidate 1:** a sample of public-domain books from Project Gutenberg,

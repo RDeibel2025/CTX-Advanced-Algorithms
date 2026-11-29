@@ -43,7 +43,7 @@ def arrow(ax, start, end, text=None, rad=0.0, offset=(0, 0.12), style="-|>", col
                                  linestyle=ls, connectionstyle=f"arc3,rad={rad}"))
     if text:
         ax.text((start[0] + end[0]) / 2 + offset[0], (start[1] + end[1]) / 2 + offset[1], text,
-                ha="center", va="center", fontsize=7.8, color="#444444", style="italic")
+                ha="center", va="center", fontsize=9.4, color="#444444", style="italic")
 
 
 def main() -> str:
@@ -56,15 +56,15 @@ def main() -> str:
     xs = [1.15, 3.55, 5.95, 8.35, 10.8]
 
     box(ax, xs[0], top, w, h, "TSV corpus", "doc_id <TAB> text", "data/*.tsv", IO)
-    box(ax, xs[1], top, w, h, "Ingest + normalize", "load_tsv, lowercase,\n[a-z0-9] tokens", "ingest.py", CHEAP)
-    box(ax, xs[2], top, w, h, "Shingling", "k = 5 word windows,\nblake2b 64-bit ints", "shingling.py", CHEAP)
+    box(ax, xs[1], top, w, h, "Ingest + normalize", "load_tsv, lowercase,\n[a-z0-9] tokens", "ingest.py", IO)
+    box(ax, xs[2], top, w, h, "Shingling", "k = 5 word windows,\nblake2b 64-bit ints", "shingling.py", IO)
     box(ax, xs[3], top, w, h, "MinHasher", "k = 128 universal hashes\n(a x + b) mod 2^61 - 1", "minhash.py", CHEAP)
     box(ax, xs[4], top, w, h, "LSHIndex", "b bands x r rows,\nbucket dicts per band", "lsh.py", CHEAP)
     for a, b in zip(xs, xs[1:]):
         arrow(ax, (a + w / 2 + 0.02, top), (b - w / 2 - 0.02, top))
-    ax.text((xs[2] + xs[3]) / 2, top + 0.68, "sets of 64-bit ints", fontsize=7.8, ha="center", style="italic",
+    ax.text((xs[2] + xs[3]) / 2, top + 0.68, "sets of 64-bit ints", fontsize=9.4, ha="center", style="italic",
             color="#444444")
-    ax.text((xs[3] + xs[4]) / 2, top + 0.68, "signatures (8 bytes x k each)", fontsize=7.8, ha="center", style="italic",
+    ax.text((xs[3] + xs[4]) / 2, top + 0.68, "signatures (8 bytes x k each)", fontsize=9.4, ha="center", style="italic",
             color="#444444")
 
     box(ax, xs[4], mid, w, h, "Candidate pairs", "pairs sharing a bucket\nin at least one band", "lsh.py", CHEAP)
@@ -77,7 +77,7 @@ def main() -> str:
     arrow(ax, (xs[2] - w / 2 - 0.02, mid), (xs[1] + w / 2 + 0.02, mid))
     arrow(ax, (xs[2] + 0.35, top - h / 2 - 0.02), (xs[3] - 0.45, mid + h / 2 + 0.02), "shingle sets",
           offset=(-0.55, 0.0), color="#2e7d32", ls="--")
-    ax.text(xs[4] + 0.12, (top + mid) / 2, "candidates", fontsize=7.8, ha="left", style="italic", color="#444444")
+    ax.text(xs[4] + 0.12, (top + mid) / 2, "candidates", fontsize=9.4, ha="left", style="italic", color="#444444")
 
     box(ax, xs[0], mid, w, h, "Brute force", "all n(n-1)/2 pairs,\nexact (ground truth)", "verify.py", SIDE)
     arrow(ax, (xs[2] - 0.6, top - h / 2 - 0.02), (xs[0] + w / 2 - 0.1, mid + h / 2 + 0.02), "shingle sets",
@@ -85,19 +85,19 @@ def main() -> str:
 
     bottom = 1.35
     box(ax, 5.55, bottom, 2.5, h, "Metrics", "precision, recall, F1,\nreduction ratio", "metrics.py", SIDE)
-    arrow(ax, (xs[0], mid - h / 2 - 0.02), (5.55 - 1.25 - 0.02, bottom + 0.1), "true pairs", offset=(-0.35, -0.2))
-    arrow(ax, (xs[3], mid - h / 2 - 0.02), (5.55 + 1.25 + 0.02, bottom + 0.1), "found pairs", offset=(0.45, 0.1))
+    arrow(ax, (xs[0], mid - h / 2 - 0.02), (5.55 - 1.25 - 0.02, bottom + 0.1), "true pairs", offset=(0.05, 0.3))
+    arrow(ax, (xs[3], mid - h / 2 - 0.02), (5.55 + 1.25 + 0.02, bottom + 0.1), "found pairs", offset=(0.8, 0.15))
     box(ax, 9.75, bottom, 2.9, h, "Logging, CLI, benchmark", "get_logger; generate / run /\nbench subcommands",
         "logging_setup.py, cli.py, bench.py", SIDE)
     box(ax, 1.4, bottom, 2.5, h, "Synthetic generator", "seeded corpus with planted\nvariants, writes data/*.tsv",
         "synthetic.py", SIDE)
 
-    for color, label, x in ((CHEAP, "cheap, approximate stages", 6.6), (EXACT, "exact stages", 8.85),
+    for color, label, x in ((CHEAP, "cheap, approximate stages", 6.3), (EXACT, "exact stages", 8.85),
                             (SIDE, "baseline, metrics, tooling", 10.55)):
         ax.add_patch(FancyBboxPatch((x - 0.18, 0.22), 0.3, 0.22, boxstyle="round,pad=0.01", facecolor=color,
                                     edgecolor="#333333", linewidth=0.8))
-        ax.text(x + 0.2, 0.33, label, fontsize=8.4, va="center")
-    ax.text(0.15, 0.33, "src/neardup/ modules in blue monospace", fontsize=8.4, va="center", color="#14507d")
+        ax.text(x + 0.2, 0.33, label, fontsize=9.4, va="center")
+    ax.text(0.15, 0.33, "src/neardup/ modules in blue monospace", fontsize=9.4, va="center", color="#14507d")
     fig.tight_layout()
     fig.savefig(OUT, dpi=150)
     plt.close(fig)

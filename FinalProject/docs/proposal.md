@@ -23,7 +23,7 @@ Repository: <https://github.com/RDeibel2025/CTX-Advanced-Algorithms/tree/main/Fi
 - **Performance:** runtime has to grow close to linearly in n; a quadratic method is only a ground-truth baseline.
 - **Memory:** each document is matched through a fixed-size signature (128 values of 8 bytes) instead of its full shingle set.
 - **Correctness:** no false positives in the output. Every candidate is verified exactly, so precision is 1 by construction and recall is what is measured.
-- **Reliability:** a fixed seed reproduces every result exactly; hashing uses `blake2b` and seeded generators, never Python's salted `hash()`.
+- **Reliability:** a fixed seed reproduces every corpus, candidate count and recall exactly; hashing uses `blake2b` and seeded generators, never Python's salted `hash()`.
 - **Real time:** a streaming insert-and-query mode is a Week 3 stretch goal, not a promise of this proposal.
 
 ## 3. Related Work / Industry Practices
@@ -34,7 +34,7 @@ Repository: <https://github.com/RDeibel2025/CTX-Advanced-Algorithms/tree/main/Fi
 
 **SimHash and web crawling.** Charikar (2002) built similarity-estimating hash functions from rounding algorithms, including the random-hyperplane sketch now called SimHash, which approximates cosine similarity with a short bit string. Manku et al. (2007) showed that 64-bit SimHash fingerprints are practical for detecting near-duplicates in a multi-billion-page web crawl, with near-duplicates defined as fingerprints that differ in only a few bits.
 
-**Comparing the two at web scale.** Henzinger (2006) evaluated Broder's and Charikar's algorithms on a very large set of web pages: Charikar's had the better overall precision, neither worked well on pairs from the same site, and a combination did better than either. Each method's error depends on the data, which is why this project measures recall against an exact baseline.
+**Comparing the two at web scale.** Henzinger (2006) evaluated Broder's and Charikar's algorithms on a very large set of web pages: Charikar's had the better overall precision, neither worked well on pairs from the same site, and a combination reached higher precision than either at lower recall. Each method's error depends on the data, which is why this project measures recall against an exact baseline.
 
 **Training data.** Lee et al. (2022) deduplicated language model training sets with MinHash over documents and suffix-array matching of repeated substrings; models trained on the deduplicated data emitted memorized text less often, and train-test overlap was shown to affect evaluation.
 
@@ -46,14 +46,14 @@ Repository: <https://github.com/RDeibel2025/CTX-Advanced-Algorithms/tree/main/Fi
 |---|---|---|---|---|
 | Exact all-pairs Jaccard | full shingle set | O(n) set comparisons per document, O(n^2) overall | none | small corpora; ground truth here |
 | Exact-text hash table or Bloom filter | one hash, or bits in a shared filter | O(1) per document | finds exact copies only; a Bloom filter adds false positives | crawl and storage pre-filters |
-| MinHash + LSH banding | k signature values and b bucket keys | O(b) bucket lookups plus candidate checks | misses (false negatives) set by (b, r); false candidates unless verified | Spark ML, datasketch, LLM data deduplication |
+| MinHash + LSH banding | k signature values and b bucket keys | O(b) bucket lookups plus candidate checks | misses (false negatives) set by (b, r); false candidates unless verified | Spark ML (r = 1 only), datasketch, LLM data deduplication |
 | SimHash fingerprints | one 64-bit fingerprint | lookups for fingerprints within a few bits | approximates cosine similarity; both error types | web crawl deduplication |
 
 ### What works and what is missing
 
 **What works.** Banding gives tunable recall: the s-curve is a closed formula, so a target threshold can be translated into (b, r) before any data is seen. Signatures are small and fixed in size, independent of document length, and they can be computed in one pass and merged across machines.
 
-**What is missing.** Writeups usually report one (b, r) setting and its recall, without the verification cost it implies; the textbook analysis treats false positives and negatives as probabilities, not as work. Results on synthetic and real data are rarely separated, so it is hard to tell how much of a reported recall comes from easy, artificially edited copies. Some tools return the LSH candidates themselves, as datasketch's `query` does, so unless the application verifies them, false positives reach the output. This project measures verification work and recall together, keeps synthetic and real results apart, and verifies every candidate exactly.
+**What is missing.** Writeups usually report one (b, r) setting and its recall, without the verification cost it implies; the textbook analysis treats false positives and negatives as probabilities, not as work. Results on synthetic and real data are rarely separated, so it is hard to tell how much of a reported recall comes from easy, artificially edited copies. Some tools return the LSH candidates themselves, as datasketch's `query` does, so unless the application verifies them, false positives reach the output. This project measures verification work and recall together, will keep synthetic and real results apart, and verifies every candidate exactly.
 
 ## 4. Proposed Solution
 
@@ -61,13 +61,13 @@ The pipeline normalizes each document, turns it into a set of hashed 5-word shin
 
 The organizing idea is that a cheap stage decides where an exact stage spends its time. MinHash and LSH banding are allowed to be wrong in one direction only: they may propose a pair that is not a duplicate, because exact verification removes it, but they should rarely miss a real one, and (b, r) sets that miss rate. More bands with fewer rows lower the s-curve's threshold, which means more candidates, more exact work and fewer misses; fewer, longer bands do the opposite. The proposal therefore treats (b, r) as the central design decision and measures the trade directly, as candidates verified against recall.
 
-The design fits the constraints in Section 2. Shingling, signing and indexing cost the same per document whatever n is, so they are linear; only the candidate and verification stages depend on how many pairs collide, and banding keeps that number small for dissimilar documents. Exact verification gives precision 1, and every random choice is seeded. The prototype extends the Week 7 MinHash module (`src/randomized/minhash_similarity.py`) from estimating one pair's similarity to indexing a whole corpus, and was written fresh for the project in `FinalProject/src/neardup/`.
+The design fits the constraints in Section 2. Shingling, signing and indexing cost the same per document whatever n is, so they are linear; only the candidate and verification stages depend on how many pairs collide, and banding keeps that number small for dissimilar documents. Exact verification gives precision 1, and every random choice is seeded. The prototype extends the Week 7 MinHash module (`src/randomized/minhash_similarity.py`; Amakobe, 2026, Chapter 6) from estimating one pair's similarity to indexing a whole corpus, and was written fresh for the project in `FinalProject/src/neardup/`.
 
 ## 5. Algorithms & Data Structures
 
 ### 5.1 Shingling
 
-Normalization lowercases the text, replaces every character outside [a-z0-9] with a space and splits on whitespace. The k-shingles are the n - k + 1 contiguous windows of k tokens; a document shorter than k gives the single shingle of all its tokens. Each window is hashed with `blake2b` to an unsigned 64-bit integer, so the same window has the same value in every process and on every machine; collisions are negligible at 2^64 values. The set ignores repeats, so J compares which phrases occur, not how often.
+Normalization lowercases the text, replaces every character outside [a-z0-9] with a space and splits on whitespace. The k-shingles of L tokens are the L - k + 1 contiguous windows of k tokens; a document shorter than k gives the single shingle of all its tokens. Each window is hashed with `blake2b` to an unsigned 64-bit integer, so the same window has the same value in every process and on every machine; collisions are negligible at 2^64 values. The set ignores repeats, so J compares which phrases occur, not how often.
 
 ### 5.2 MinHash signatures
 
@@ -97,7 +97,7 @@ A disjoint-set forest over the n documents merges the endpoints of each verified
 
 ### 5.6 Memory and scalability challenges
 
-A signature takes 128 x 8 bytes = 1 KiB per document regardless of length. The shingle sets are much larger in Python: on the 581-document sample corpus, measured with `tracemalloc`, the sets took 16.0 KiB per document for a mean of 222 shingles, about 73.9 bytes per shingle against 8 bytes of payload, or 16.0 times the signature. In the prototype this saving does not show in the peak memory yet: at 1,196 documents the LSH pipeline peaked at 26,419 KiB against 19,192 KiB for brute force, because it keeps every shingle set for verification and also builds the signatures, the bucket dictionaries and a temporary hash matrix per document.
+A signature takes 128 x 8 bytes = 1 KiB per document regardless of length. The shingle sets are much larger in Python: on the 581-document sample corpus, measured with `tracemalloc`, the sets took 16.0 KiB per document for a mean of 222 shingles, about 73.9 bytes per shingle against 8 bytes of payload, or 16.0 times the signature. In the prototype this saving does not show in the peak memory yet: at 1,196 documents the LSH pipeline peaked at 26,419 KiB against 19,192 KiB for brute force, because, like brute force, it keeps every shingle set for verification, and it also builds the signatures and the bucket dictionaries.
 
 The expected scalability challenges are:
 
@@ -110,7 +110,7 @@ The expected scalability challenges are:
 
 ![Pipeline architecture](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/docs/architecture.png)
 
-Each box names the module that implements it: cheap, approximate stages in blue, exact stages in green. The brute-force baseline reads the same shingle sets and feeds the metrics module, which compares found pairs with true pairs.
+Each box names the module that implements it: cheap, approximate stages in blue, exact stages in green, and input, output and exact preprocessing in gray. The brute-force baseline reads the same shingle sets and feeds the metrics module, which compares found pairs with true pairs.
 
 | Module | Main class or function | Inputs | Outputs |
 |---|---|---|---|
@@ -127,24 +127,24 @@ The command-line interface is the prototype's API. From `FinalProject/` with `PY
 
 ## 7. Experimental Plan
 
-**Datasets.** This week's data is synthetic and contains no real text: a seeded generator draws Zipf-distributed pseudo-words into base documents of 150 to 300 words and adds 1 to 3 edited variants (2% to 15% of words substituted, inserted or deleted) for a quarter of them. In the 581-document sample corpus, the 222 pairs with J >= 0.3 range from 0.301 to 0.934 (median 0.497), and 36 of them reach t = 0.7, so some planted variants fall below the threshold, as intended. Ground truth is always the brute-force pair set at the same threshold, never the planted labels. In Week 2 a real corpus is added: a sample of public-domain Project Gutenberg books split into fixed-size passages, or a sample of a public web-text corpus, chosen by licensing and size.
+**Datasets.** This week's data is synthetic and contains no real text: a seeded generator draws Zipf-distributed pseudo-words into base documents of 150 to 300 words and adds 1 to 3 edited variants (2% to 15% of words substituted, inserted or deleted) for a quarter of them. In the 581-document sample corpus, the 222 pairs with J >= 0.3 range from 0.301 to 0.934 (median 0.497), and 36 of them reach t = 0.7, so some planted variants fall below the threshold, as intended. Ground truth is always the brute-force pair set at the same threshold, never the planted labels. In Week 2 a real corpus will be added: a sample of public-domain Project Gutenberg books split into fixed-size passages, or a sample of a public web-text corpus, chosen by licensing and size.
 
-**Metrics.** Runtime is end-to-end seconds from the documents (shingling included) to the verified pairs; throughput is documents per second. Precision, recall and F1 are computed on unordered pairs against brute force. The reduction ratio is 1 - C / (n(n-1)/2), the share of all pairs never verified. Peak memory is the `tracemalloc` peak in KiB, and scalability is the log-log slope of runtime against n.
+**Metrics.** Runtime is end-to-end seconds from the documents (shingling included) to the verified pairs (LSH runs also include union-find); throughput is documents per second. Precision, recall and F1 are computed on unordered pairs against brute force. The reduction ratio is 1 - C / (n(n-1)/2), the share of all pairs never verified. Peak memory is the `tracemalloc` peak in KiB, and scalability is the log-log slope of runtime against n.
 
 **Hardware assumptions.** A single laptop CPU, Python 3.12, no GPU, everything in memory and single-threaded. The early results come from an Apple M2 Max laptop with NumPy 2.5.2; the notebook records the platform with each run.
 
-**Benchmarking approach.** Every corpus and MinHash coefficient comes from seed 42. Each method gets one untimed warm-up and the median of 3 timed runs per size; memory is measured in a separate `tracemalloc` run, because tracing slows execution. Brute force is capped if a single run passes 30 seconds; in the early benchmark the cap never fired. The s-curve check builds 200 set pairs at each Jaccard value 0.1 to 0.9 by construction (two sets of 200 values sharing round(400J/(1 + J)) of them) and records how often they collide.
+**Benchmarking approach.** Every corpus and MinHash coefficient comes from seed 42. Each method gets at least one untimed warm-up and the median of 3 timed runs per size; memory is measured in a separate `tracemalloc` run, because tracing slows execution. Brute force is capped if a single run passes 30 seconds; in the early benchmark the cap never fired. The s-curve check builds 200 set pairs at each Jaccard value 0.1 to 0.9 by construction (two sets of 200 values sharing round(400J/(1 + J)) of them) and records how often they collide.
 
 **Planned visualizations.** The figures listed in the table below, in the style of the three early-result figures; the notebook `analysis/experiments.ipynb` holds the plan and the early results.
 
 | Experiment | Question | Variable | Fixed settings | Output figure | Week |
 |---|---|---|---|---|---|
 | E1 Scaling | How close to linear is runtime? | n from 20,000 to 50,000 documents | (32, 4), k = 5, t = 0.7 | runtime and throughput against n | 2 |
-| E2 Banding sweep | What recall at what verification cost? | (b, r), b r = 128, and other k | k = 5, t = 0.7 | candidates against recall | 2 |
+| E2 Banding sweep | What recall at what verification cost? | (b, r) with b r = 128, plus other signature lengths | k = 5, t = 0.7 | candidates against recall | 2 |
 | E3 Shingle size | How does k change recall and work? | k = 3, 5 or 8 | (32, 4), t = 0.7 | recall and candidates against k | 2 |
 | E4 MinHash vs SimHash | Which finds more true pairs per unit of work? | method | same corpus and t | precision-recall and runtime bars | 2 |
 | E5 Real corpus | Do synthetic results transfer? | synthetic or real | (32, 4), k = 5 | recall and candidates per corpus | 2 to 3 |
-| E6 Signature memory | Does uint32 lose recall? | uint64 or uint32 signatures | k = 128 | memory per document and recall | 2 |
+| E6 Signature memory | Does uint32 lose recall? | uint64 or uint32 signatures | 128 hash functions | memory per document and recall | 2 |
 
 ### Early Results
 
@@ -163,11 +163,11 @@ LSH precision was 1.00 for every setting and size, as verification guarantees. R
 
 ![Candidates verified against recall](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/candidates_vs_recall.png)
 
-The banding sweep at 1,196 documents shows the trade the proposal is built on. (64, 2) verified 644 candidates and (32, 4) verified 375, and both found all 77 true pairs. (16, 8), whose threshold of 0.707 sits on t, verified 116 candidates and found 69 of 77 (recall 0.896); (8, 16) verified 14 and found 13 (recall 0.169). Across the four sizes, (32, 4) kept recall at 1.00 while (16, 8) ranged from 0.636 to 0.896. Of the 375 candidates at (32, 4), 0.205 were true pairs; the rest were removed by verification.
+The banding sweep at 1,196 documents shows the trade the proposal is built on. (64, 2) verified 644 candidates and (32, 4) verified 375, and both found all 77 true pairs. (16, 8), whose threshold of 0.707 sits on t, verified 116 candidates and found 69 of 77 (recall 0.896); (8, 16) verified 14 and found 13 (recall 0.169). Across the four sizes, (32, 4) kept recall at 1.00 while (16, 8) ranged from 0.636 to 0.896. Of the 375 candidates at (32, 4), 77 (a share of 0.205) were true pairs; the rest were removed by verification.
 
 ![LSH s-curve](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/s_curve.png)
 
-The measured collision rates followed the formula: the largest difference was 0.036 for (32, 4), at J = 0.201 (measured 0.015, formula 0.051), and 0.042 for (16, 8), at J = 0.702 (measured 0.580, formula 0.622), with 200 pairs per point. These are early results on synthetic data with 11 to 77 true pairs per corpus, so one missed pair moves recall by 1 to 9 percentage points; they support the design, not a final claim.
+The measured collision rates followed the formula: the largest difference was 0.046 for (32, 4), at J = 0.498 (measured 0.915, formula 0.869), and 0.019 for (16, 8), also at J = 0.498 (measured 0.040, formula 0.059), with 200 pairs per point. These are early results on synthetic data with 11 to 77 true pairs per corpus, so one missed pair moves recall by 1 to 9 percentage points; they support the design, not a final claim.
 
 ## 8. Implementation Roadmap (Week 1-2-3 plan)
 
@@ -177,13 +177,13 @@ The measured collision rates followed the formula: the largest difference was 0.
 | Week 2 | Week 15 | real corpus; full (b, r) and k sweeps; tens of thousands of documents; uint32 signatures; SimHash baseline; bucket-size capping | experiment CSVs and figures for E1-E6 | planned |
 | Week 3 | Week 16 | final experiments, final report, presentation and demo; streaming `query` mode as a stretch goal | final report and demo | planned |
 
-Week 1 is done: the prototype runs end to end from the command line, every module has tests, and the early benchmark is committed. Week 2 turns the plan in Section 7 into measurements on real and larger data, and Week 3 is for the final experiments, the report and the demo, with a streaming mode (insert each new document and query it on arrival) only if time allows.
+Week 1 is done: the prototype runs end to end from the command line, every module has tests, and the early benchmark is committed. Week 2 will turn the plan in Section 7 into measurements on real and larger data, and Week 3 will be for the final experiments, the report and the demo, with a streaming mode (insert each new document and query it on arrival) only if time allows.
 
 **Risks and mitigations.**
 
 - **The real dataset is too large.** Sample it to a fixed number of passages or documents before indexing, and report the sample size with every result.
 - **Brute-force ground truth becomes infeasible at scale.** Estimate recall on a random sample of pairs checked exactly, stratified by similarity so that rare high-J pairs are included.
-- **Time.** The prototype already runs end to end, so Weeks 2 and 3 add experiments to a working system; if time runs short, E4 (SimHash) and the streaming mode are dropped first, and E1, E2 and E5 are kept.
+- **Time.** The prototype already runs end to end, so Weeks 2 and 3 will add experiments to a working system; if time runs short, E4 (SimHash) and the streaming mode will be dropped first, and E1, E2 and E5 kept.
 
 ## References
 
