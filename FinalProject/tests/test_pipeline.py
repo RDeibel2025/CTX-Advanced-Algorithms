@@ -68,3 +68,18 @@ def test_cluster_ids_and_bad_banding():
         pass
     else:
         raise AssertionError("bands * rows != num_perm must raise")
+
+
+def test_on_a_60_document_synthetic_corpus():
+    from neardup.synthetic import generate_corpus
+
+    docs = generate_corpus(n_base=40, dup_fraction=0.25, seed=42)
+    assert 50 <= len(docs) <= 70
+    pipe = NearDupPipeline(threshold=0.7)
+    result = pipe.run(docs)
+    truth = brute_force_pairs(pipe.shingle_all(docs), 0.7)
+    assert truth
+    truth_j = {(i, j): v for i, j, v in truth}
+    assert all(truth_j[(i, j)] == v for i, j, v in result.pairs)
+    precision, recall, _ = precision_recall(result.pairs, truth)
+    assert precision == 1.0 and recall >= 0.9
