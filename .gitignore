@@ -80,3 +80,11 @@ WEEK12_BUILD_SPEC.md
 
 # Week 13 build specification - working document, not part of the submission
 WEEK13_BUILD_SPEC.md
+
+# Final project build specification - working document, not part of the submission
+FINAL_PROJECT_BUILD_SPEC.md
+# Final project results and data are graded evidence
+!FinalProject/results/
+!FinalProject/results/*.csv
+!FinalProject/data/
+!FinalProject/data/*.tsv

@@ -1,0 +1,11 @@
+# The capstone prototype uses only these packages (versions as installed in the
+# course virtualenv, Python 3.12). Everything else is the standard library.
+numpy==2.5.2
+pandas==3.0.5
+matplotlib==3.11.1
+pytest==9.1.1
+# Running the notebook: jupyter nbconvert --to notebook --execute
+nbformat==5.11.1
+nbclient==0.11.0
+nbconvert==7.17.1
+ipykernel==7.3.0
