@@ -1043,3 +1043,52 @@ attribution.
 * Frigo, M., Leiserson, C. E., Prokop, H., and Ramachandran, S. (1999).
   *40th Annual Symposium on Foundations of Computer Science*, 285-297.
 * numpy, Python, pytest and matplotlib documentation.
+
+---
+
+# Week 14 - Final Project: Capstone Launch (near-duplicate document detection)
+
+## Tools used
+
+**Anthropic Claude**, in two ways this week:
+
+- **Claude (Cowork)** helped me choose the project topic and wrote the build specification for the capstone launch.
+- **Claude Code**, the command-line agent run locally, wrote the code, the tests, the notebook and the draft text
+  from that specification.
+
+## How it was used
+
+Claude Code built `FinalProject/` from the specification: the `neardup` prototype package (ingestion, shingling,
+vectorized MinHash, LSH banding, exact verification, union-find, the pipeline, the synthetic generator, metrics,
+logging and the command-line interface), its pytest suite, the early benchmark and figures, the experimental-plan
+notebook, the architecture diagram and the draft of the proposal. It checked each of the 13 references against the
+publisher, Crossref or the documentation page, corrected the details that did not match, and recorded them in
+`FinalProject/docs/references.bib`. I reviewed the work.
+
+## What was AI-generated
+
+| File | Status |
+|---|---|
+| `FinalProject/src/neardup/` and `FinalProject/tests/` | AI-drafted, reviewed by me |
+| `FinalProject/analysis/experiments.ipynb` | AI-drafted, reviewed by me |
+| `FinalProject/docs/proposal.md` and `proposal.pdf`, `FinalProject/README.md`, `FinalProject/data/README.md` | AI-drafted, reviewed by me |
+| `FinalProject/docs/make_architecture_diagram.py`, `FinalProject/tools/` | AI-drafted, reviewed by me |
+| The build specification | drafted by Claude (Cowork) |
+| Git commit messages | AI-drafted |
+
+## What was *not* AI-generated
+
+**The measurements.** Every benchmark number and figure comes from running `python -m neardup.cli bench` on my
+machine with seed 42, and the proposal's numbers are printed from the result files by
+`FinalProject/tools/proposal_facts.py`. The corpus is synthetic, made by the project's seeded generator; it contains
+no real text, and nothing real was downloaded.
+
+## Direct quotation
+
+**None.** No text produced by the AI tools is presented as a quotation from a source, and no text from any source is
+reproduced verbatim without attribution.
+
+## Sources other than AI
+
+The 13 sources in `FinalProject/docs/references.bib`, the Blackboard Week 14 assignment instructions, and the numpy,
+pandas, matplotlib, pytest and Jupyter documentation.
