@@ -1,0 +1,15 @@
+n_docs,method,seconds,candidates,true_pairs,found_pairs,precision,recall,reduction_ratio,peak_kib,notes
+145,brute_force,0.0557573,10440,11,11,1,1,0,2323.58,n_base=100; seed=42; median of 3 runs after 1 warm-up
+145,lsh_b32_r4,0.0773468,43,11,11,1,1,0.995881,4620.85,n_base=100; seed=42; median of 3 runs after 1 warm-up
+145,lsh_b16_r8,0.0771416,11,11,7,1,0.636364,0.998946,4620.85,n_base=100; seed=42; median of 3 runs after 1 warm-up
+300,brute_force,0.190989,44850,14,14,1,1,0,4808.04,n_base=200; seed=42; median of 3 runs after 1 warm-up
+300,lsh_b32_r4,0.158911,109,14,14,1,1,0.99757,7209.47,n_base=200; seed=42; median of 3 runs after 1 warm-up
+300,lsh_b16_r8,0.155816,22,14,11,1,0.785714,0.999509,7209.47,n_base=200; seed=42; median of 3 runs after 1 warm-up
+581,brute_force,0.632248,168490,36,36,1,1,0,9327.12,n_base=400; seed=42; median of 3 runs after 1 warm-up
+581,lsh_b32_r4,0.319415,168,36,36,1,1,0.999003,12822.1,n_base=400; seed=42; median of 3 runs after 1 warm-up
+581,lsh_b16_r8,0.308614,49,36,31,1,0.861111,0.999709,12024.9,n_base=400; seed=42; median of 3 runs after 1 warm-up
+1196,brute_force,2.47091,714610,77,77,1,1,0,19192.4,n_base=800; seed=42; median of 3 runs after 1 warm-up
+1196,lsh_b32_r4,0.678043,375,77,77,1,1,0.999475,26419.2,n_base=800; seed=42; median of 3 runs after 1 warm-up
+1196,lsh_b16_r8,0.702906,116,77,69,1,0.896104,0.999838,23551.6,n_base=800; seed=42; median of 3 runs after 1 warm-up
+1196,lsh_b64_r2,0.723837,644,77,77,1,1,0.999099,31599.9,banding sweep at the largest brute-forced size; seed=42; median of 3 runs after 1 warm-up
+1196,lsh_b8_r16,0.677249,14,77,13,1,0.168831,0.99998,22500.7,banding sweep at the largest brute-forced size; seed=42; median of 3 runs after 1 warm-up

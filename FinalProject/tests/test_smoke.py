@@ -42,3 +42,20 @@ def test_generator_is_seeded_and_ids_hide_variants():
     assert a != generate_corpus(n_base=30, seed=6)
     assert [d.doc_id for d in a] == [f"doc_{i:05d}" for i in range(len(a))]
     assert 30 < len(a) <= 30 + 8 * 3
+
+
+def test_bench_quick_writes_csvs_and_figures(tmp_path):
+    import csv
+
+    from neardup.bench import COLUMNS
+
+    out = tmp_path / "early_benchmark.csv"
+    assert main(["bench", "--out", str(out), "--quick"]) == 0
+    with open(out, encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert list(rows[0].keys()) == COLUMNS
+    assert {r["method"] for r in rows} >= {"brute_force", "lsh_b32_r4", "lsh_b16_r8"}
+    assert all(float(r["precision"]) == 1.0 for r in rows if r["precision"])
+    for name in ("s_curve.csv", "memory_per_document.csv", "s_curve.png", "runtime_scaling.png",
+                 "candidates_vs_recall.png"):
+        assert (tmp_path / name).exists()
