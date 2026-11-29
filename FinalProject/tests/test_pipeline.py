@@ -73,8 +73,8 @@ def test_cluster_ids_and_bad_banding():
 def test_on_a_60_document_synthetic_corpus():
     from neardup.synthetic import generate_corpus
 
-    docs = generate_corpus(n_base=40, dup_fraction=0.25, seed=42)
-    assert 50 <= len(docs) <= 70
+    docs = generate_corpus(n_base=37, dup_fraction=0.25, seed=2)   # exactly 60 documents
+    assert len(docs) == 60
     pipe = NearDupPipeline(threshold=0.7)
     result = pipe.run(docs)
     truth = brute_force_pairs(pipe.shingle_all(docs), 0.7)

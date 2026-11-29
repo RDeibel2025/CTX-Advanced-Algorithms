@@ -114,12 +114,12 @@ def benchmark_rows(sizes: Sequence[int] = SIZES, seed: int = 42, runs: int = RUN
             first = time.perf_counter() - t_first
             if first > cap_s:
                 capped = True
-                seconds, extra = first, f"; capped after one run of {first:.1f} s"
+                seconds, extra = first, f"; capped after one run of {first:.1f} s; peak memory not measured"
             else:
                 seconds, truth = _timed(lambda: _brute(docs, base_pipe), runs)
                 extra = ""
             last_brute = (n, seconds)
-            peak = _peak_kib(lambda: _brute(docs, base_pipe))
+            peak = "" if capped else _peak_kib(lambda: _brute(docs, base_pipe))
             total = n * (n - 1) // 2
             rows.append(dict(n_docs=n, method="brute_force", seconds=seconds, candidates=total,
                              true_pairs=len(truth), found_pairs=len(truth), precision=1.0, recall=1.0,
@@ -164,7 +164,9 @@ def s_curve_rows(seed: int = 42, pairs: int = S_PAIRS, set_size: int = S_SET_SIZ
     is ``shared / (2 set_size - shared)``. A pair collides when all rows of at
     least one band of the two signatures agree.
     """
-    rng = np.random.default_rng(seed)
+    # A child stream of the same seed, so the constructed sets are independent of the
+    # MinHasher's coefficients (which use default_rng(seed) itself).
+    rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(1)[0])
     hasher = MinHasher(num_perm=128, seed=seed)
     out: List[Dict[str, object]] = []
     for target in s_values:

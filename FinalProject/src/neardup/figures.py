@@ -62,12 +62,13 @@ def candidates_vs_recall(bench: pd.DataFrame, path: str) -> None:
     g = g.sort_values("bands", ascending=False)
     fig, ax = plt.subplots(figsize=(7, 4.5))
     ax.plot(g.candidates, g.recall, color="#1f77b4", marker="o", markersize=8, linewidth=1.5)
-    offsets = {64: (6, 10, "left"), 32: (8, -84, "left"), 16: (10, -40, "left"), 8: (10, 8, "left")}
+    offsets = {64: (6, 10, "left"), 32: (-10, 12, "right"), 16: (10, -40, "left"), 8: (12, -26, "left")}
     for _, row in g.iterrows():
         b, r = int(row.method.split("_")[1][1:]), int(row.method.split("_")[2][1:])
         dx, dy, ha = offsets.get(b, (8, 8, "left"))
-        ax.annotate(f"b = {b}, r = {r}\nthreshold {threshold(b, r):.2f}", (row.candidates, row.recall),
-                    textcoords="offset points", xytext=(dx, dy), ha=ha, fontsize=9)
+        ax.annotate(f"b = {b}, r = {r}\nthreshold {threshold(b, r):.3f}", (row.candidates, row.recall),
+                    textcoords="offset points", xytext=(dx, dy), ha=ha, fontsize=9,
+                    arrowprops=dict(arrowstyle="-", lw=0.6, color="0.4", shrinkA=2, shrinkB=5))
     ax.set_xscale("log")
     ax.set_xlabel("Candidate pairs verified exactly (log scale)")
     ax.set_ylabel("Recall of pairs with J >= 0.7 (vs brute force)")

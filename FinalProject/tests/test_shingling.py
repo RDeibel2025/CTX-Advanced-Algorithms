@@ -4,8 +4,10 @@ import os
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
+from neardup.minhash import MinHasher
 from neardup.shingling import shingle_hash, shingles
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
@@ -41,10 +43,15 @@ def test_hash_is_the_same_in_another_process():
     assert int(out.stdout.strip()) == shingle_hash(["near", "duplicate", "test"])
 
 
-def test_order_of_documents_does_not_matter_and_result_is_a_set():
-    a = shingles("one two three four five six".split(), 2)
-    b = shingles("one two three four five six".split(), 2)
-    assert a == b and isinstance(a, set)
+def test_shingle_set_is_order_independent():
+    # The same windows in a different order give the same set, and a set's signature
+    # does not depend on the order its elements are fed in.
+    a = shingles("x y z x y".split(), 2)
+    b = shingles("z x y z x".split(), 2)
+    assert isinstance(a, set) and a == b
+    s = shingles("one two three four five six seven".split(), 2)
+    mh = MinHasher(num_perm=16, seed=1)
+    assert np.array_equal(mh.signature(sorted(s)), mh.signature(sorted(s, reverse=True)))
 
 
 def test_bad_k():

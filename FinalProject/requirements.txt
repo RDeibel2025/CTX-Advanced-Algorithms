@@ -9,3 +9,5 @@ nbformat==5.11.1
 nbclient==0.11.0
 nbconvert==7.17.1
 ipykernel==7.3.0
+# Rebuilding docs/proposal.pdf (tools/build_proposal_pdf.py -> ../tools/md_to_pdf.py) also needs Google Chrome
+Markdown==3.10.3

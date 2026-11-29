@@ -32,6 +32,8 @@ def get_logger(name: str = "neardup", level: Union[int, str] = logging.INFO) -> 
         (1, True)
     """
     logger = logging.getLogger(name)
+    if isinstance(level, str):
+        level = level.upper()
     logger.setLevel(level)
     if not any(getattr(h, "_neardup", False) for h in logger.handlers):
         handler = logging.StreamHandler()

@@ -82,7 +82,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--k", type=int, default=5, help="shingle length in words")
     r.add_argument("--seed", type=int, default=42)
     r.add_argument("--memory", action="store_true", help="also report the tracemalloc peak")
-    r.add_argument("--log-level", default="INFO")
+    r.add_argument("--log-level", default="INFO", type=str.upper, choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     r.set_defaults(func=_run)
 
     b = sub.add_parser("bench", help="write the early benchmark CSV and figures")
