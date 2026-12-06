@@ -148,6 +148,8 @@ def facts(project: str = PROJECT) -> Facts:
             f[key + "_set"] = r.mean_set_size
             f[key + "_truth_s"] = r.truth_seconds
             f[key + "_s"] = r.seconds_median
+        f["E3_settings"] = int(len(e3))
+        f["E3_recall_min"] = float(e3.recall.min())
 
     e4 = d["E4"]
     if len(e4):

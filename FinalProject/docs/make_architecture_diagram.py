@@ -5,7 +5,9 @@ Run from ``FinalProject/``::
 
     python docs/make_architecture_diagram.py
 
-Every box is labelled with the module file that implements it.
+Every box is labelled with the module file that implements it (Week 15 package layout:
+``src/algorithms``, ``src/data_structures``, ``src/utils``). The Week 14 diagram is kept as
+``docs/architecture_week14.png``.
 
 Author:
     Robert Deibel - CSC 5300 Advanced Algorithms, Concordia University Texas.
@@ -47,57 +49,71 @@ def arrow(ax, start, end, text=None, rad=0.0, offset=(0, 0.12), style="-|>", col
 
 
 def main() -> str:
-    fig, ax = plt.subplots(figsize=(12, 6.6))
+    fig, ax = plt.subplots(figsize=(12, 7.7))
     ax.set_xlim(0, 12)
-    ax.set_ylim(0, 6.6)
+    ax.set_ylim(0, 7.7)
     ax.axis("off")
-    w, h = 2.05, 1.05
-    top, mid = 5.55, 3.45
-    xs = [1.15, 3.55, 5.95, 8.35, 10.8]
+    w, h = 2.2, 1.12
+    row1, row2, row3, row4 = 6.85, 4.75, 2.75, 1.05
+    xs1 = [1.2, 3.6, 6.0, 8.4, 10.8]
+    box(ax, xs1[0], row1, w, h, "Config + CLI", "default.yaml: paths, seed,\nk, b, r, t, trials", "main.py, config.py", IO)
+    box(ax, xs1[1], row1, w, h, "Datasets", "synthetic | TSV |\n20 Newsgroups (cached)", "datasets.py", IO)
+    box(ax, xs1[2], row1, w, h, "Ingest + normalize", "lowercase,\n[a-z0-9] tokens", "ingest.py", IO)
+    box(ax, xs1[3], row1, w, h, "Bloom filter (optional)", "exact duplicates skip later\nstages, digest-confirmed",
+        "bloom_filter.py", EXACT)
+    box(ax, xs1[4], row1, w, h, "Shingling", "word k = 5 (or char k)\nblake2b 64-bit ints", "shingling.py", IO)
+    for a, b in zip(xs1, xs1[1:]):
+        arrow(ax, (a + w / 2 + 0.02, row1), (b - w / 2 - 0.02, row1))
 
-    box(ax, xs[0], top, w, h, "TSV corpus", "doc_id <TAB> text", "data/*.tsv", IO)
-    box(ax, xs[1], top, w, h, "Ingest + normalize", "load_tsv, lowercase,\n[a-z0-9] tokens", "ingest.py", IO)
-    box(ax, xs[2], top, w, h, "Shingling", "k = 5 word windows,\nblake2b 64-bit ints", "shingling.py", IO)
-    box(ax, xs[3], top, w, h, "MinHasher", "k = 128 universal hashes\n(a x + b) mod 2^61 - 1", "minhash.py", CHEAP)
-    box(ax, xs[4], top, w, h, "LSHIndex", "b bands x r rows,\nbucket dicts per band", "lsh.py", CHEAP)
-    for a, b in zip(xs, xs[1:]):
-        arrow(ax, (a + w / 2 + 0.02, top), (b - w / 2 - 0.02, top))
-    ax.text((xs[2] + xs[3]) / 2, top + 0.68, "sets of 64-bit ints", fontsize=9.4, ha="center", style="italic",
-            color="#444444")
-    ax.text((xs[3] + xs[4]) / 2, top + 0.68, "signatures (8 bytes x k each)", fontsize=9.4, ha="center", style="italic",
-            color="#444444")
+    xs2 = [1.6, 4.55, 7.45, 10.4]
+    bus = row2 + h / 2 + 0.42
+    ax.plot([xs1[4], xs1[4]], [row1 - h / 2 - 0.02, bus], color="#333333", linewidth=1.4)
+    ax.plot([xs2[0], xs1[4]], [bus, bus], color="#333333", linewidth=1.4)
+    ax.text(xs1[4] - 0.1, bus + 0.17, "shingle sets  (method = lsh | simhash | prefix | brute)", ha="right",
+            fontsize=9.4, style="italic", color="#444444")
+    for x in xs2:
+        arrow(ax, (x, bus), (x, row2 + h / 2 + 0.02))
+    w2 = 2.6
+    box(ax, xs2[0], row2, w2, h, "MinHash + LSH", "128 hashes, b bands x r rows;\nbucket cap max_bucket",
+        "minhash.py, lsh.py", CHEAP)
+    ax.text(xs2[0], row2 - h / 2 - 0.13, "bucket_table.py", ha="center", fontsize=9.2, family="monospace",
+            color="#14507d")
+    box(ax, xs2[1], row2, w2, h, "SimHash", "64-bit fingerprints; k + 1\npigeonhole block tables",
+        "simhash.py", CHEAP)
+    box(ax, xs2[2], row2, w2, h, "Prefix filter", "rarest-first prefixes +\nlength filter (exact)",
+        "prefix_filter.py", EXACT)
+    box(ax, xs2[3], row2, w2, h, "Brute force", "all n(n-1)/2 pairs\n(small n only)", "verify.py", SIDE)
 
-    box(ax, xs[4], mid, w, h, "Candidate pairs", "pairs sharing a bucket\nin at least one band", "lsh.py", CHEAP)
-    box(ax, xs[3], mid, w, h, "Exact verify", "Jaccard(A, B) >= t\non the shingle sets", "verify.py", EXACT)
-    box(ax, xs[2], mid, w, h, "UnionFind", "path halving,\nunion by size", "clusters.py", EXACT)
-    box(ax, xs[1], mid, w, h, "Duplicate clusters", "PipelineResult: pairs,\nclusters, stage times", "pipeline.py", IO)
-    arrow(ax, (xs[4], top - h / 2 - 0.02), (xs[4], mid + h / 2 + 0.02))
-    arrow(ax, (xs[4] - w / 2 - 0.02, mid), (xs[3] + w / 2 + 0.02, mid))
-    arrow(ax, (xs[3] - w / 2 - 0.02, mid), (xs[2] + w / 2 + 0.02, mid))
-    arrow(ax, (xs[2] - w / 2 - 0.02, mid), (xs[1] + w / 2 + 0.02, mid))
-    arrow(ax, (xs[2] + 0.35, top - h / 2 - 0.02), (xs[3] - 0.45, mid + h / 2 + 0.02), "shingle sets",
-          offset=(-0.55, 0.0), color="#2e7d32", ls="--")
-    ax.text(xs[4] + 0.12, (top + mid) / 2, "candidates", fontsize=9.4, ha="left", style="italic", color="#444444")
+    xs3 = [4.55, 7.45, 10.4]
+    for x in xs2:
+        arrow(ax, (x, row2 - h / 2 - (0.3 if x == xs2[0] else 0.02)), (xs3[0] + (x - xs3[0]) * 0.12,
+              row3 + h / 2 + 0.02), rad=0.0)
+    ax.text(2.6, (row2 + row3) / 2 - 0.05, "candidate pairs", fontsize=9.4, style="italic", color="#444444")
+    box(ax, xs3[0], row3, w2, h, "Exact verify", "Jaccard(A, B) >= t\non the shingle sets", "verify.py", EXACT)
+    box(ax, xs3[1], row3, w2, h, "Union-find", "path halving,\nunion by size", "union_find.py", EXACT)
+    box(ax, xs3[2], row3, w2, h, "PipelineResult", "pairs, clusters,\nstage times, stats", "pipeline.py", IO)
+    arrow(ax, (xs3[0] + w2 / 2 + 0.02, row3), (xs3[1] - w2 / 2 - 0.02, row3))
+    arrow(ax, (xs3[1] + w2 / 2 + 0.02, row3), (xs3[2] - w2 / 2 - 0.02, row3))
 
-    box(ax, xs[0], mid, w, h, "Brute force", "all n(n-1)/2 pairs,\nexact (ground truth)", "verify.py", SIDE)
-    arrow(ax, (xs[2] - 0.6, top - h / 2 - 0.02), (xs[0] + w / 2 - 0.1, mid + h / 2 + 0.02), "shingle sets",
-          offset=(0.15, 0.22), color="#888888", ls="--")
+    xs4 = [1.6, 4.55, 7.45, 10.4]
+    box(ax, xs4[0], row4, w2, h, "Synthetic generator", "seeded corpus with\nplanted variants", "synthetic.py", SIDE)
+    box(ax, xs4[1], row4, w2, h, "Experiments E1-E6", "trials, caps, ground truth\nfrom the prefix filter",
+        "experiments.py", SIDE)
+    box(ax, xs4[2], row4, w2, h, "Metrics + memory", "recall, precision;\ntracemalloc peaks",
+        "metrics.py, memory.py", SIDE)
+    box(ax, xs4[3], row4, w2, h, "Report", "charts, tables,\nresults/summary.md", "report.py, plotting.py", SIDE)
+    arrow(ax, (xs3[2], row3 - h / 2 - 0.02), (xs4[3] - 0.5, row4 + h / 2 + 0.02), color="#888888", ls="--")
+    arrow(ax, (xs4[1] + w2 / 2 + 0.02, row4), (xs4[2] - w2 / 2 - 0.02, row4))
+    arrow(ax, (xs4[2] + w2 / 2 + 0.02, row4), (xs4[3] - w2 / 2 - 0.02, row4))
+    arrow(ax, (xs4[0] + w2 / 2 + 0.02, row4), (xs4[1] - w2 / 2 - 0.02, row4))
 
-    bottom = 1.35
-    box(ax, 5.55, bottom, 2.5, h, "Metrics", "precision, recall, F1,\nreduction ratio", "metrics.py", SIDE)
-    arrow(ax, (xs[0], mid - h / 2 - 0.02), (5.55 - 1.25 - 0.02, bottom + 0.1), "true pairs", offset=(0.05, 0.3))
-    arrow(ax, (xs[3], mid - h / 2 - 0.02), (5.55 + 1.25 + 0.02, bottom + 0.1), "found pairs", offset=(0.8, 0.15))
-    box(ax, 9.75, bottom, 2.9, h, "Logging, CLI, benchmark", "get_logger; generate / run /\nbench subcommands",
-        "logging_setup.py, cli.py, bench.py", SIDE)
-    box(ax, 1.4, bottom, 2.5, h, "Synthetic generator", "seeded corpus with planted\nvariants, writes data/*.tsv",
-        "synthetic.py", SIDE)
-
-    for color, label, x in ((CHEAP, "cheap, approximate stages", 6.3), (EXACT, "exact stages", 8.85),
-                            (SIDE, "baseline, metrics, tooling", 10.55)):
-        ax.add_patch(FancyBboxPatch((x - 0.18, 0.22), 0.3, 0.22, boxstyle="round,pad=0.01", facecolor=color,
+    for color, label, x in ((CHEAP, "cheap, approximate", 4.2), (EXACT, "exact", 6.75),
+                            (SIDE, "baselines and tooling", 8.0), (IO, "input and output", 10.25)):
+        ax.add_patch(FancyBboxPatch((x - 0.18, 0.12), 0.3, 0.2, boxstyle="round,pad=0.01", facecolor=color,
                                     edgecolor="#333333", linewidth=0.8))
-        ax.text(x + 0.2, 0.33, label, fontsize=9.4, va="center")
-    ax.text(0.15, 0.33, "src/neardup/ modules in blue monospace", fontsize=9.4, va="center", color="#14507d")
+        ax.text(x + 0.2, 0.22, label, fontsize=9.4, va="center")
+    ax.text(0.15, 0.22, "src/algorithms, src/data_structures, src/utils", fontsize=9.4, va="center",
+            color="#14507d", family="monospace")
     fig.tight_layout()
     fig.savefig(OUT, dpi=150)
     plt.close(fig)
