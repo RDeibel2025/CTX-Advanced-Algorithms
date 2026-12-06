@@ -77,6 +77,10 @@ class MinHasher:
     Args:
         num_perm: The number of hash functions k (signature length).
         seed: Seed of ``numpy.random.default_rng`` for the coefficients.
+        dtype: ``"uint64"`` (default) or ``"uint32"``. A uint32 signature keeps
+            the low 32 bits of each minimum, halving the memory; two different
+            minima then agree by chance with probability 2^-32 per position,
+            which biases the estimate upward by a negligible amount.
 
     Attributes:
         num_perm: k.
@@ -93,11 +97,14 @@ class MinHasher:
         1.0
     """
 
-    def __init__(self, num_perm: int = 128, seed: int = 42) -> None:
+    def __init__(self, num_perm: int = 128, seed: int = 42, dtype: str = "uint64") -> None:
         if not isinstance(num_perm, int) or num_perm < 1:
             raise ValueError(f"num_perm must be a positive integer, got {num_perm!r}")
+        if dtype not in ("uint64", "uint32"):
+            raise ValueError(f"dtype must be 'uint64' or 'uint32', got {dtype!r}")
         self.num_perm = num_perm
         self.seed = seed
+        self.dtype = np.dtype(dtype)
         rng = np.random.default_rng(seed)
         self.a = rng.integers(1, P, size=num_perm, dtype=np.uint64)
         self.b = rng.integers(0, P, size=num_perm, dtype=np.uint64)
@@ -107,13 +114,14 @@ class MinHasher:
 
         An empty set gives the sentinel p in every position, so two empty
         sets agree everywhere and estimate J = 1 (matching
-        :func:`neardup.verify.jaccard`, which defines J(empty, empty) = 1).
+        :func:`algorithms.verify.jaccard`, which defines J(empty, empty) = 1).
+        With ``dtype="uint32"`` the sentinel is the low 32 bits of p.
 
         Args:
             shingle_set: The shingle values (any iterable of ints in [0, 2^64)).
 
         Returns:
-            A uint64 array of shape ``(num_perm,)``.
+            An array of shape ``(num_perm,)`` and the hasher's dtype.
 
         Time Complexity:
             O(k |S|), vectorized.
@@ -123,14 +131,18 @@ class MinHasher:
         """
         values = np.fromiter(shingle_set, dtype=np.uint64)
         if values.size == 0:
-            return np.full(self.num_perm, P, dtype=np.uint64)
-        x = values % _P
-        hashed = _fold(_mulmod(self.a[:, None], x[None, :]) + self.b[:, None])
-        return hashed.min(axis=1)
+            mins = np.full(self.num_perm, P, dtype=np.uint64)
+        else:
+            x = values % _P
+            hashed = _fold(_mulmod(self.a[:, None], x[None, :]) + self.b[:, None])
+            mins = hashed.min(axis=1)
+        if self.dtype == np.uint32:
+            return (mins & np.uint64(0xFFFFFFFF)).astype(np.uint32)
+        return mins
 
     def signatures(self, shingle_sets: Sequence[Iterable[int]]) -> np.ndarray:
-        """Return a ``(len(shingle_sets), num_perm)`` uint64 matrix of signatures."""
-        out = np.empty((len(shingle_sets), self.num_perm), dtype=np.uint64)
+        """Return a ``(len(shingle_sets), num_perm)`` matrix of signatures in the hasher's dtype."""
+        out = np.empty((len(shingle_sets), self.num_perm), dtype=self.dtype)
         for i, s in enumerate(shingle_sets):
             out[i] = self.signature(s)
         return out

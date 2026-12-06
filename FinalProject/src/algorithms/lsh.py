@@ -16,10 +16,11 @@ Author:
 from __future__ import annotations
 
 import hashlib
-from collections import defaultdict
-from typing import Dict, Hashable, List, Set, Tuple
+from typing import Hashable, List, Optional, Set, Tuple
 
 import numpy as np
+
+from data_structures.bucket_table import BucketTable
 
 
 def threshold(bands: int, rows: int) -> float:
@@ -43,12 +44,14 @@ def collision_probability(s: float, bands: int, rows: int) -> float:
 
 
 class LSHIndex:
-    """Banded MinHash index: ``buckets[band][key] -> [doc_key, ...]``.
+    """Banded MinHash index: one :class:`~data_structures.bucket_table.BucketTable` per band.
 
     Args:
         num_perm: Signature length.
         bands: Number of bands b.
         rows: Rows per band r.
+        max_bucket: Buckets larger than this propose no candidate pairs
+            (``None``, the default, means no cap). See :attr:`skipped_buckets`.
 
     Raises:
         ValueError: Unless ``bands * rows == num_perm`` (all positive).
@@ -61,22 +64,30 @@ class LSHIndex:
         {('x', 'y')}
     """
 
-    def __init__(self, num_perm: int = 128, bands: int = 32, rows: int = 4) -> None:
+    def __init__(self, num_perm: int = 128, bands: int = 32, rows: int = 4,
+                 max_bucket: Optional[int] = None) -> None:
         if min(num_perm, bands, rows) < 1 or bands * rows != num_perm:
             raise ValueError(f"bands * rows must equal num_perm: {bands} * {rows} != {num_perm}")
         self.num_perm = num_perm
         self.bands = bands
         self.rows = rows
-        self.buckets: List[Dict[bytes, List[Hashable]]] = [defaultdict(list) for _ in range(bands)]
+        self.max_bucket = max_bucket
+        self.buckets: List[BucketTable] = [BucketTable(max_bucket) for _ in range(bands)]
         self.size = 0
+        self.skipped_buckets = 0
+        self.skipped_pairs = 0
 
     def _band_keys(self, signature: np.ndarray) -> List[bytes]:
-        """Return one 8-byte blake2b key per band (band number plus the band's rows, little-endian)."""
+        """Return one 8-byte blake2b key per band (band number plus the band's rows, little-endian).
+
+        Works for uint64 and uint32 signatures alike: the band's bytes are
+        taken at the signature's own width.
+        """
         sig = np.asarray(signature)
         if sig.shape != (self.num_perm,):
             raise ValueError(f"signature must have shape ({self.num_perm},), got {sig.shape}")
-        raw = sig.astype("<u8").tobytes()
-        width = 8 * self.rows
+        raw = sig.astype(sig.dtype.newbyteorder("<")).tobytes()
+        width = sig.dtype.itemsize * self.rows
         return [hashlib.blake2b(band.to_bytes(4, "big") + raw[band * width:(band + 1) * width],
                                 digest_size=8).digest() for band in range(self.bands)]
 
@@ -87,28 +98,28 @@ class LSHIndex:
             O(b) dictionary operations (plus hashing k values).
         """
         for band, key in enumerate(self._band_keys(signature)):
-            self.buckets[band][key].append(doc_key)
+            self.buckets[band].add(key, doc_key)
         self.size += 1
 
     def candidate_pairs(self) -> Set[Tuple[Hashable, Hashable]]:
         """Return every pair of distinct documents that share at least one bucket.
 
         Pairs are sorted tuples and appear once, however many bands they share.
+        With ``max_bucket`` set, buckets over the cap are skipped; the totals
+        are left in :attr:`skipped_buckets` and :attr:`skipped_pairs` (pairs
+        those buckets would have proposed, counted once per band).
 
         Time Complexity:
-            O(sum over buckets of bucket size squared) in the worst case.
+            O(sum over buckets of bucket size squared) in the worst case;
+            at most O(b n max_bucket) with the cap.
         """
         pairs: Set[Tuple[Hashable, Hashable]] = set()
+        self.skipped_buckets = 0
+        self.skipped_pairs = 0
         for table in self.buckets:
-            for members in table.values():
-                m = len(members)
-                if m < 2:
-                    continue
-                for i in range(m):
-                    for j in range(i + 1, m):
-                        u, v = members[i], members[j]
-                        if u != v:
-                            pairs.add((u, v) if u < v else (v, u))
+            pairs.update(table.pairs())
+            self.skipped_buckets += table.skipped_buckets
+            self.skipped_pairs += table.skipped_pairs
         return pairs
 
     def query(self, signature: np.ndarray) -> Set[Hashable]:
@@ -119,9 +130,13 @@ class LSHIndex:
         """
         found: Set[Hashable] = set()
         for band, key in enumerate(self._band_keys(signature)):
-            found.update(self.buckets[band].get(key, ()))
+            found.update(self.buckets[band].get(key))
         return found
 
     def largest_bucket(self) -> int:
         """Return the size of the largest bucket (0 when empty), a skew diagnostic."""
-        return max((len(m) for table in self.buckets for m in table.values()), default=0)
+        return max((table.largest() for table in self.buckets), default=0)
+
+    def bucket_sizes(self) -> List[int]:
+        """Return the size of every bucket in every band (for the bucket-size distribution)."""
+        return [size for table in self.buckets for size in table.sizes()]

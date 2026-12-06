@@ -1,7 +1,7 @@
-"""Word k-shingles hashed to 64-bit integers.
+"""Word and character k-shingles hashed to 64-bit integers.
 
 A document becomes the set of its contiguous ``k``-word windows (Broder,
-1997). Each window is hashed with ``blake2b`` to 8 bytes, read as an unsigned
+1997), or, for experiment E3, of its ``k``-character windows. Each window is hashed with ``blake2b`` to 8 bytes, read as an unsigned
 big-endian integer, so the same window gets the same value in every process
 and on every machine. The builtin ``hash()`` is never used: it is salted per
 process for strings.
@@ -70,3 +70,59 @@ def shingles(tokens: Sequence[str], k: int = 5) -> Set[int]:
     if len(tokens) < k:
         return {shingle_hash(tokens)}
     return {shingle_hash(tokens[i:i + k]) for i in range(len(tokens) - k + 1)}
+
+
+def char_shingles(tokens: Sequence[str], k: int = 5) -> Set[int]:
+    """Return the set of hashed ``k``-character windows of the normalized text.
+
+    The text is the tokens joined by single spaces, so it is the same
+    normalization the word shingles use. A text shorter than ``k`` characters
+    gives the single shingle of the whole text; no tokens give the empty set.
+
+    Args:
+        tokens: The normalized tokens.
+        k: The window length in characters, ``k >= 1``.
+
+    Returns:
+        A set of 64-bit integers.
+
+    Raises:
+        ValueError: If ``k < 1``.
+
+    Time Complexity:
+        O(C k) for a text of C characters.
+
+    Examples:
+        >>> len(char_shingles(["abc", "de"], 3)), len(char_shingles(["ab"], 5)), char_shingles([], 5)
+        (4, 1, set())
+    """
+    if not isinstance(k, int) or k < 1:
+        raise ValueError(f"k must be a positive integer, got {k!r}")
+    text = " ".join(tokens)
+    if not text:
+        return set()
+    if len(text) < k:
+        return {_hash_text(text)}
+    return {_hash_text(text[i:i + k]) for i in range(len(text) - k + 1)}
+
+
+def _hash_text(text: str) -> int:
+    """Hash a string to a 64-bit unsigned integer with blake2b (8-byte digest)."""
+    return int.from_bytes(hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest(), "big")
+
+
+def shingle_tokens(tokens: Sequence[str], k: int = 5, mode: str = "word") -> Set[int]:
+    """Return word (``mode="word"``) or character (``mode="char"``) shingles of ``tokens``.
+
+    Raises:
+        ValueError: For an unknown mode.
+
+    Examples:
+        >>> shingle_tokens("a b c".split(), 2) == shingles("a b c".split(), 2)
+        True
+    """
+    if mode == "word":
+        return shingles(tokens, k)
+    if mode == "char":
+        return char_shingles(tokens, k)
+    raise ValueError(f"mode must be 'word' or 'char', got {mode!r}")

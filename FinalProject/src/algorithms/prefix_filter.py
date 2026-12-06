@@ -36,9 +36,9 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
-from typing import Dict, List, Optional, Sequence, Set
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
-from algorithms.verify import Pair, brute_force_pairs
+from algorithms.verify import Pair, verify_pairs
 
 _EPS = 1e-9
 
@@ -60,6 +60,70 @@ def prefix_length(size: int, threshold: float) -> int:
     return max(1, min(size, size - alpha + 1))
 
 
+def prefix_candidates(shingle_sets: Sequence[Set[int]], threshold: float,
+                      stats: Optional[Dict[str, int]] = None) -> Set[Tuple[int, int]]:
+    """Return the candidate pairs the prefix and length filters keep: every pair with ``J >= t`` and some others.
+
+    Args:
+        shingle_sets: The shingle set of every document, by index.
+        threshold: The Jaccard threshold t.
+        stats: If given, filled with ``candidates``, ``prefix_tokens`` (index
+            entries) and ``distinct_tokens``.
+
+    Returns:
+        Index pairs ``(i, j)`` with ``i < j``.
+
+    Time Complexity:
+        O(L log L) to order the L shingles of the corpus plus the inverted-index
+        work; O(n^2) in the worst case.
+
+    Examples:
+        >>> sorted(prefix_candidates([{1, 2, 3, 4}, {1, 2, 3, 5}, {7, 8}, set(), set()], 0.6))
+        [(0, 1), (3, 4)]
+    """
+    n = len(shingle_sets)
+    if stats is not None:
+        stats.update(candidates=0, prefix_tokens=0, distinct_tokens=0)
+    if threshold <= 0:
+        # Every pair qualifies (J >= 0 always), including pairs that share no
+        # token, which no index can find: every pair is a candidate.
+        out = {(i, j) for i in range(n) for j in range(i + 1, n)}
+        if stats is not None:
+            stats["candidates"] = len(out)
+        return out
+    if threshold > 1:
+        return set()
+
+    cands: Set[Tuple[int, int]] = set()
+    empty = [i for i in range(n) if not shingle_sets[i]]
+    # Two empty sets have J = 1 by definition; an empty and a non-empty set have J = 0.
+    cands.update((a, b) for x, a in enumerate(empty) for b in empty[x + 1:])
+
+    df: Counter = Counter()
+    for s in shingle_sets:
+        df.update(s)
+    index: Dict[int, List[int]] = defaultdict(list)
+    sizes = [len(s) for s in shingle_sets]
+    prefix_tokens = 0
+    for i, s in enumerate(shingle_sets):
+        size = sizes[i]
+        if size == 0:
+            continue
+        ordered = sorted(s, key=lambda tok: (df[tok], tok))
+        prefix = ordered[:prefix_length(size, threshold)]
+        for tok in prefix:
+            for j in index[tok]:
+                small, large = (size, sizes[j]) if size <= sizes[j] else (sizes[j], size)
+                if small >= threshold * large - _EPS:            # length filter
+                    cands.add((j, i))
+        for tok in prefix:
+            index[tok].append(i)
+        prefix_tokens += len(prefix)
+    if stats is not None:
+        stats.update(candidates=len(cands), prefix_tokens=prefix_tokens, distinct_tokens=len(df))
+    return cands
+
+
 def prefix_filter_pairs(shingle_sets: Sequence[Set[int]], threshold: float,
                         stats: Optional[Dict[str, int]] = None) -> List[Pair]:
     """Return every pair ``(i, j, J)`` with ``i < j`` and ``J >= threshold``, exactly.
@@ -70,15 +134,14 @@ def prefix_filter_pairs(shingle_sets: Sequence[Set[int]], threshold: float,
     Args:
         shingle_sets: The shingle set of every document, by index.
         threshold: The Jaccard threshold t.
-        stats: If given, filled with ``candidates`` (pairs verified),
-            ``prefix_tokens`` (index entries) and ``distinct_tokens``.
+        stats: If given, filled as by :func:`prefix_candidates`.
 
     Returns:
         The qualifying pairs, sorted by ``(i, j)``.
 
     Time Complexity:
-        O(L log L) to order the L shingles of the corpus, plus O(C |S|) to
-        verify C candidates; O(n^2 |S|) in the worst case.
+        O(L log L) to order the shingles, plus O(C |S|) to verify C
+        candidates; O(n^2 |S|) in the worst case.
 
     Space Complexity:
         O(L) for the frequencies, the ordered sets and the inverted index.
@@ -87,59 +150,4 @@ def prefix_filter_pairs(shingle_sets: Sequence[Set[int]], threshold: float,
         >>> prefix_filter_pairs([{1, 2, 3, 4}, {1, 2, 3, 5}, {7, 8}, set(), set()], 0.6)
         [(0, 1, 0.6), (3, 4, 1.0)]
     """
-    n = len(shingle_sets)
-    if stats is not None:
-        stats.update(candidates=0, prefix_tokens=0, distinct_tokens=0)
-    if threshold <= 0:
-        # Every pair qualifies (J >= 0 always), including pairs that share no
-        # token, which no index can find: fall back to the exact baseline.
-        pairs = brute_force_pairs(shingle_sets, threshold)
-        if stats is not None:
-            stats["candidates"] = n * (n - 1) // 2
-        return pairs
-    if threshold > 1:
-        return []
-
-    out: List[Pair] = []
-    empty = [i for i in range(n) if not shingle_sets[i]]
-    # Two empty sets have J = 1 by definition; an empty and a non-empty set have J = 0.
-    out.extend((a, b, 1.0) for x, a in enumerate(empty) for b in empty[x + 1:])
-
-    df: Counter = Counter()
-    for s in shingle_sets:
-        df.update(s)
-    if stats is not None:
-        stats["distinct_tokens"] = len(df)
-
-    index: Dict[int, List[int]] = defaultdict(list)
-    sizes = [len(s) for s in shingle_sets]
-    candidates_checked = 0
-    for i, s in enumerate(shingle_sets):
-        size = sizes[i]
-        if size == 0:
-            continue
-        ordered = sorted(s, key=lambda tok: (df[tok], tok))
-        prefix = ordered[:prefix_length(size, threshold)]
-        seen: Set[int] = set()
-        for tok in prefix:
-            for j in index[tok]:
-                if j in seen:
-                    continue
-                seen.add(j)
-                small, large = (size, sizes[j]) if size <= sizes[j] else (sizes[j], size)
-                if small < threshold * large - _EPS:
-                    continue                                    # length filter
-                candidates_checked += 1
-                a, b = shingle_sets[j], s
-                inter = len(a & b)
-                value = inter / (sizes[j] + size - inter)
-                if value >= threshold:
-                    out.append((j, i, value))
-        for tok in prefix:
-            index[tok].append(i)
-        if stats is not None:
-            stats["prefix_tokens"] += len(prefix)
-    if stats is not None:
-        stats["candidates"] = candidates_checked
-    out.sort(key=lambda p: (p[0], p[1]))
-    return out
+    return verify_pairs(prefix_candidates(shingle_sets, threshold, stats), shingle_sets, threshold)
