@@ -21,3 +21,12 @@ Regenerate the PDF from `FinalProject/` (this also refreshes the copy here) with
 ```bash
 python tools/build_report_draft_pdf.py
 ```
+
+The draft slide deck is `Deibel_CSC5300_Week15_Draft_Presentation.pptx` (12 slides, 16:9, speaker notes on every
+slide), a copy of `FinalProject/slides/draft_presentation.pptx`. Rebuild it (this also refreshes the copy here) with:
+
+```bash
+python slides/build_slides.py
+```
+
+No PDF export of the slides was made: LibreOffice is not installed, and Keynote cannot run headless.
