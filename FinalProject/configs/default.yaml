@@ -1,0 +1,72 @@
+# Configuration for the near-duplicate detection system (CSC 5300 Final Project).
+# Paths are relative to FinalProject/. Every random choice comes from `seed`.
+
+seed: 42
+
+data:
+  synthetic_tsv: data/synthetic_corpus.tsv     # committed sample (n_base 400, under 1 MB)
+  cache_dir: data/cache                        # 20 Newsgroups download; git-ignored, never committed
+  default_dataset: synthetic                   # synthetic | tsv | newsgroups
+
+synthetic:                                     # the seeded generator (no real text)
+  n_base: 400
+  dup_fraction: 0.25
+  max_variants: 3
+  vocab_size: 5000
+  doc_len: [150, 300]
+
+pipeline:
+  method: lsh                                  # lsh | simhash | brute | prefix
+  shingle_mode: word                           # word | char
+  k: 5                                         # shingle length (words, or characters for char)
+  num_perm: 128                                # MinHash signature length
+  bands: 32                                    # LSH bands b (bands * rows == num_perm)
+  rows: 4                                      # rows per band r
+  threshold: 0.7                               # Jaccard threshold t
+  dtype: uint64                                # uint64 | uint32 signatures
+  max_bucket: null                             # LSH bucket cap; null = no cap
+  k_bits: 3                                    # SimHash Hamming radius
+  exact_prefilter: false                       # Bloom-filter exact-duplicate stage
+  bloom_fp_rate: 0.01
+
+experiments:
+  trials: 3                                    # timed runs per setting (median, min, max)
+  cap_seconds: 60                              # a method is capped at a size where one run passes this
+  E1:                                          # scaling (synthetic)
+    sizes: [1000, 2500, 5000, 10000, 20000, 50000]
+    methods: [brute, prefix, lsh, simhash]
+  E2:                                          # banding sweep at one size, truth from the prefix filter
+    size: 10000
+    bandings: [[64, 2], [32, 4], [16, 8], [8, 16], [4, 32]]
+    s_curve_min_j: 0.2                         # pairs with J >= this are binned for the empirical s-curves
+  E3:                                          # shingle size
+    size: 10000
+    word_k: [3, 5, 8]
+    char_k: [5]
+  E4:                                          # MinHash-LSH vs SimHash
+    size: 10000
+    k_bits: [3, 6]
+    newsgroups: true
+  E5:                                          # real corpus: 20 Newsgroups, all 18,846 posts
+    max_bucket: 100
+  E6:                                          # memory per document
+    sizes: [10000, 50000]
+  quick:                                       # --quick shrinks every size (for tests and smoke runs)
+    sizes: [200, 400]
+    size: 300
+    trials: 1
+    newsgroups_limit: 400
+
+outputs:
+  raw: results/raw
+  processed: results/processed
+  summary: results/summary.md
+  charts: analysis/charts
+  tables: analysis/tables
+
+hardware:                                      # "auto" values are filled at run time and written to
+  platform: auto                               # results/raw/environment.csv
+  machine: auto
+  python: auto
+  cpu_count: auto
+  ram_gb: auto
