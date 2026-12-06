@@ -1,0 +1,7 @@
+dataset,n,method,candidates,pairs,true_pairs,recall,precision,candidate_precision,seconds_median,seconds_min,seconds_max
+synthetic,10000,lsh,2562,517,517,1.0,1,0.201795,8.36189,8.30307,8.37846
+synthetic,10000,simhash_k3,11,11,517,0.0212766,1,1.0,2.20957,2.1668,2.32978
+synthetic,10000,simhash_k6,81,74,517,0.143133,1,0.91358,2.55439,2.39386,2.74877
+newsgroups,18846,lsh,3184,235,235,1.0,1,0.0738065,22.3834,22.2519,23.5724
+newsgroups,18846,simhash_k3,21,21,235,0.0893617,1,1.0,6.0079,5.41566,6.17774
+newsgroups,18846,simhash_k6,74,70,235,0.297872,1,0.945946,6.58932,6.35956,6.64794

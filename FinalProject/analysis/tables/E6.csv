@@ -1,0 +1,9 @@
+n,structure,retained_kib_per_doc,peak_kib_per_doc,retained_kib
+10000,shingle sets (Python),16.0092,16.0106,160092.0
+10000,MinHash uint64 (128 values),1.00003,1.22025,10000.3
+10000,MinHash uint32 (128 values),0.500031,0.72025,5000.31
+10000,SimHash fingerprints (64-bit int),0.0434496,0.0732156,434.496
+50000,shingle sets (Python),15.9904,15.9907,799519.0
+50000,MinHash uint64 (128 values),1.00001,1.04405,50000.3
+50000,MinHash uint32 (128 values),0.500006,0.54405,25000.3
+50000,SimHash fingerprints (64-bit int),0.043814,0.0497896,2190.7

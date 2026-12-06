@@ -318,10 +318,16 @@ class Runner:
                     for lo in bins[:-1]:
                         mask = (low_j >= lo) & (low_j < lo + 0.05 - 1e-12) if lo < 0.95 else (low_j >= lo)
                         mid = lo + 0.025
+                        expected = [collision_probability(float(j), b, r) for j in low_j[mask]]
+                        share = float(hits[mask].mean()) if mask.any() else None
                         curve.append({"bands": b, "rows": r, "j_low": round(float(lo), 2),
                                       "j_high": round(float(lo) + 0.05, 2), "pairs_in_bin": int(mask.sum()),
-                                      "empirical": float(hits[mask].mean()) if mask.any() else None,
-                                      "theory_mid": collision_probability(float(mid), b, r)})
+                                      "mean_j": float(low_j[mask].mean()) if mask.any() else None,
+                                      "empirical": share,
+                                      "theory_mid": collision_probability(float(mid), b, r),
+                                      "theory_mean": float(np.mean(expected)) if expected else None,
+                                      "binomial_se": (math.sqrt(np.mean(expected) * (1 - np.mean(expected))
+                                                                / len(expected)) if expected else None)})
             del sets, sigs
         return rows, curve
 

@@ -1,0 +1,4 @@
+method,n,candidates,pairs,true_pairs,recall,precision,clusters,largest_bucket,skipped_pairs,exact_duplicates,seconds_median,seconds_min,seconds_max
+lsh,18846,3184,235,235,1,1,185,11,0,,23.887,23.71,25.9764
+lsh_max_bucket_100,18846,3184,235,235,1,1,185,11,0,,23.0646,22.5838,24.1237
+lsh_bloom,18846,3178,235,235,1,1,185,11,0,3.0,23.3337,22.7419,23.4931
