@@ -1,0 +1,16 @@
+key,value
+platform,macOS-27.2.1-arm64-arm-64bit
+machine,arm64 arm
+python,3.12.4
+cpu_count,12
+ram_gb,64
+numpy,2.5.2
+scikit-learn,1.9.0
+pandas,3.0.5
+matplotlib,3.11.1
+implementation,CPython
+seed,42
+trials,3
+cap_seconds,60
+quick,False
+run_at_utc,2026-12-06 20:36

@@ -198,6 +198,8 @@ def quick(config: Config) -> Config:
     for key in ("E2", "E3", "E4"):
         exp[key]["size"] = q["size"]
     exp["E6"]["sizes"] = [q["size"]]
+    if "char_size" in exp["E3"]:
+        exp["E3"]["char_size"] = min(exp["E3"]["char_size"], q["size"])
     exp["E5"]["limit"] = q["newsgroups_limit"]
     exp["E4"]["limit"] = q["newsgroups_limit"]
     return out

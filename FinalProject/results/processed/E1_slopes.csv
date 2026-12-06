@@ -1,0 +1,5 @@
+method,sizes_run,largest_n,slope
+brute,3,5000,1.95738
+prefix,6,50000,1.1053
+lsh,6,50000,1.05551
+simhash,6,50000,1.0356

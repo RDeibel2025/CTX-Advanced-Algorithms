@@ -801,3 +801,46 @@ def test_memory_helpers():
     assert len(result) == 50_000 and peak > 300
     kept_obj, kept, peak2 = retained_kib(lambda: bytearray(2 << 20))
     assert len(kept_obj) == 2 << 20 and kept >= 2048 and peak2 >= kept
+
+
+# ---------------------------------------------------------------- Week 15 experiments
+from utils.config import quick as quick_config  # noqa: E402
+from utils.experiments import aggregate, fit_slope, recall_precision, run_experiments  # noqa: E402
+
+
+def test_pipeline_reuses_precomputed_shingle_sets():
+    docs = generate_corpus(n_base=60, seed=3)
+    for method in METHODS:
+        pipe = NearDupPipeline(method=method)
+        assert pipe.run(docs, shingle_sets=pipe.shingle_all(docs)) == pipe.run(docs)
+    with pytest.raises(ValueError):
+        NearDupPipeline().run(docs, shingle_sets=[set()])
+    with pytest.raises(ValueError):
+        NearDupPipeline(exact_prefilter=True).run(docs, shingle_sets=NearDupPipeline().shingle_all(docs))
+
+
+def test_experiment_helpers():
+    assert recall_precision({(0, 1), (2, 3)}, {(0, 1)}) == (1.0, 0.5)
+    assert fit_slope([10], [1.0]) is None
+    assert abs(fit_slope([1e3, 1e4, 1e5], [1.0, 10.0, 100.0]) - 1.0) < 1e-9
+    rows = [{"n": 1, "trial": 0, "seconds": 2.0, "pairs": 3}, {"n": 1, "trial": 1, "seconds": 4.0, "pairs": 4}]
+    out = aggregate(rows, ["n"])[0]
+    assert out["seconds_median"] == 3.0 and out["trials_agree"] is False
+
+
+def test_quick_experiments_write_raw_and_processed_csvs(config, tmp_path):
+    cfg = quick_config(config)
+    cfg["experiments"]["E1"]["sizes"] = [150, 300]
+    elapsed = run_experiments(cfg, str(tmp_path), only=["E1", "E2", "E6"], quick=True)
+    assert set(elapsed) == {"E1", "E2", "E6"}
+    for name in ("raw/E1.csv", "raw/E2.csv", "raw/E6.csv", "raw/environment.csv", "processed/E1.csv",
+                 "processed/E1_slopes.csv", "processed/E2_s_curve.csv", "processed/caps.csv"):
+        assert (tmp_path / name).is_file(), name
+    import pandas as pd
+
+    e1 = pd.read_csv(tmp_path / "processed" / "E1.csv")
+    assert set(e1.method) == {"brute", "prefix", "lsh", "simhash"}
+    assert (e1[e1.method == "brute"].prefix_equals_brute.astype(str) == "True").all()
+    assert (e1.precision.dropna() == 1.0).all()          # undefined (empty) when nothing was found
+    with pytest.raises(ValueError):
+        run_experiments(cfg, str(tmp_path), only=["E9"])

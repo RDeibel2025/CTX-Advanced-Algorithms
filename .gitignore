@@ -102,3 +102,4 @@ WEEK15_BUILD_SPEC.md
 !FinalProject/results/week14_snapshot/*.csv
 FinalProject/data/cache/
 *.log
+FinalProject/results/quick/

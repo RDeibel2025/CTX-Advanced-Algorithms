@@ -154,7 +154,7 @@ class NearDupPipeline:
                         "bloom_false_positives": false_hits, "bloom_bits": bloom.m, "bloom_k": bloom.k}
 
     def run(self, documents: Sequence[Document], measure_memory: bool = False,
-            keep_bucket_sizes: bool = False) -> PipelineResult:
+            keep_bucket_sizes: bool = False, shingle_sets: Optional[Sequence[Set[int]]] = None) -> PipelineResult:
         """Run all stages on ``documents``.
 
         Args:
@@ -162,6 +162,11 @@ class NearDupPipeline:
             measure_memory: Trace allocations with ``tracemalloc`` and report
                 the peak (this slows the run, so timings are taken without it).
             keep_bucket_sizes: Store every LSH bucket size in ``stats["bucket_sizes"]``.
+            shingle_sets: Precomputed shingle sets for ``documents`` (as
+                :meth:`shingle_all` returns them). The shingle stage is then
+                skipped and timed as 0; the experiments use this to time
+                shingling once and the method stages separately. Not allowed
+                with ``exact_prefilter``.
 
         Returns:
             A :class:`PipelineResult`.
@@ -169,7 +174,7 @@ class NearDupPipeline:
         if measure_memory:
             tracemalloc.start()
         try:
-            result = self._run(documents, keep_bucket_sizes)
+            result = self._run(documents, keep_bucket_sizes, shingle_sets)
             if measure_memory:
                 result.peak_kib = tracemalloc.get_traced_memory()[1] / 1024
         finally:
@@ -177,11 +182,18 @@ class NearDupPipeline:
                 tracemalloc.stop()
         return result
 
-    def _run(self, documents: Sequence[Document], keep_bucket_sizes: bool) -> PipelineResult:
+    def _run(self, documents: Sequence[Document], keep_bucket_sizes: bool,
+             shingle_sets: Optional[Sequence[Set[int]]] = None) -> PipelineResult:
         seconds: Dict[str, float] = {}
         stats: Dict[str, Any] = {}
         log = self.logger
         n = len(documents)
+        if shingle_sets is not None:
+            if self.exact_prefilter:
+                raise ValueError("precomputed shingle_sets cannot be combined with exact_prefilter")
+            if len(shingle_sets) != n:
+                raise ValueError(f"{len(shingle_sets)} shingle sets for {n} documents")
+            return self._from_sets(documents, list(shingle_sets), keep_bucket_sizes)
 
         t0 = time.perf_counter()
         tokens = [normalize(d.text) for d in documents]
@@ -199,6 +211,21 @@ class NearDupPipeline:
         seconds["shingle"] = time.perf_counter() - t0
         log.info("shingle: %d documents, %d shingles (k=%d, %s) in %.3f s",
                  len(sets), sum(len(s) for s in sets), self.k, self.shingle_mode, seconds["shingle"])
+        return self._stages(documents, sets, reps, dup_of, seconds, stats, keep_bucket_sizes)
+
+    def _from_sets(self, documents: Sequence[Document], sets: List[Set[int]],
+                   keep_bucket_sizes: bool) -> PipelineResult:
+        """Run the stages after shingling on precomputed sets."""
+        self.logger.info("shingle: reused %d precomputed shingle sets in %.3f s", len(sets), 0.0)
+        return self._stages(documents, sets, list(range(len(documents))), {}, {"shingle": 0.0}, {},
+                            keep_bucket_sizes)
+
+    def _stages(self, documents: Sequence[Document], sets: List[Set[int]], reps: List[int],
+                dup_of: Dict[int, int], seconds: Dict[str, float], stats: Dict[str, Any],
+                keep_bucket_sizes: bool) -> PipelineResult:
+        """The sign, index, verify and cluster stages on the representatives' shingle sets."""
+        log = self.logger
+        n = len(documents)
 
         t0 = time.perf_counter()
         prints: List[int] = []

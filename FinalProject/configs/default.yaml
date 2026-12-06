@@ -43,6 +43,8 @@ experiments:
     size: 10000
     word_k: [3, 5, 8]
     char_k: [5]
+    char_size: 2000                            # character shingles defeat the prefix filter on this corpus (every
+                                               # 5-gram is common), so its exact join is capped near 2,000 documents
   E4:                                          # MinHash-LSH vs SimHash
     size: 10000
     k_bits: [3, 6]

@@ -4,6 +4,8 @@ Run from ``FinalProject/``::
 
     python src/main.py run         --config configs/default.yaml [--dataset newsgroups] [--method lsh]
     python src/main.py generate    --config configs/default.yaml
+    python src/main.py experiments --config configs/default.yaml [--only E1,E2] [--quick]
+    python src/main.py report      --config configs/default.yaml   # charts, tables and summary from results/
     python src/main.py early-bench --out results/week14_snapshot/early_benchmark.csv
 
 Every option has its default in the YAML configuration; a command-line flag
@@ -117,6 +119,36 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _experiments(args: argparse.Namespace) -> int:
+    from utils.config import quick as shrink
+    from utils.experiments import run_experiments
+
+    config = _config(args)
+    get_logger("experiments", args.log_level)
+    if args.quick:
+        config = shrink(config)
+    out_root = project_path(os.path.dirname(config["outputs"]["raw"]))
+    if args.quick:
+        out_root = os.path.join(out_root, "quick")
+    only = [e.strip().upper() for e in args.only.split(",")] if args.only else None
+    elapsed = run_experiments(config, out_root, only=only, quick=args.quick)
+    for exp, seconds in elapsed.items():
+        print(f"{exp}  {seconds:7.1f} s")
+    print(f"total {sum(elapsed.values()):7.1f} s; CSVs in {out_root}/raw and {out_root}/processed")
+    return 0
+
+
+def _report(args: argparse.Namespace) -> int:
+    from utils.report import build_report
+
+    written = build_report(_config(args), PROJECT)
+    for kind, paths in written.items():
+        print(f"{kind:<7} {len(paths)} written")
+        for path in paths:
+            print(f"        {os.path.relpath(path, PROJECT)}")
+    return 0
+
+
 def _early_bench(args: argparse.Namespace) -> int:
     from utils.early_benchmark import run_benchmark  # imported here: matplotlib is only needed here
 
@@ -157,6 +189,15 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--log-file", nargs="?", const="results/raw/run.log", default=None,
                    help="also write the log to this file (default results/raw/run.log, git-ignored)")
     r.set_defaults(func=_run)
+
+    e = with_config(sub.add_parser("experiments", help="run experiments E1-E6 and write raw and processed CSVs"))
+    e.add_argument("--only", default=None, help="comma-separated experiment ids, for example E1,E2")
+    e.add_argument("--quick", action="store_true", help="shrink every size (smoke test; writes to results/quick)")
+    e.add_argument("--log-level", default="INFO", type=str.upper, choices=["DEBUG", "INFO", "WARNING", "ERROR"])
+    e.set_defaults(func=_experiments)
+
+    rp = with_config(sub.add_parser("report", help="rebuild charts, tables and results/summary.md from results/"))
+    rp.set_defaults(func=_report)
 
     b = sub.add_parser("early-bench", help="re-run the Week 14 early benchmark (CSV and figures)")
     b.add_argument("--out", default=os.path.join(PROJECT, "results", "week14_snapshot", "early_benchmark.csv"))

@@ -1,0 +1,9 @@
+experiment,dataset,n,structure,retained_kib,peak_kib,retained_kib_per_doc,peak_kib_per_doc,mean_shingles_per_doc,array_kib_per_doc
+E6,synthetic,10000,shingle sets (Python),160092,160106,16.0092,16.0106,221.608,
+E6,synthetic,10000,MinHash uint64 (128 values),10000.3,12202.5,1.00003,1.22025,,1
+E6,synthetic,10000,MinHash uint32 (128 values),5000.31,7202.5,0.500031,0.72025,,0.5
+E6,synthetic,10000,SimHash fingerprints (64-bit int),434.496,732.156,0.0434496,0.0732156,,
+E6,synthetic,50000,shingle sets (Python),799519,799534,15.9904,15.9907,221.09,
+E6,synthetic,50000,MinHash uint64 (128 values),50000.3,52202.5,1.00001,1.04405,,1
+E6,synthetic,50000,MinHash uint32 (128 values),25000.3,27202.5,0.500006,0.54405,,0.5
+E6,synthetic,50000,SimHash fingerprints (64-bit int),2190.7,2489.48,0.043814,0.0497896,,

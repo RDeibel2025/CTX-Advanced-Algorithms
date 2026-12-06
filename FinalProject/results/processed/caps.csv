@@ -1,0 +1,7 @@
+experiment,setting,n,seconds,kind,cap_seconds,note
+E1,brute,10000,163.758,predicted,60,quadratic extrapolation from n=5000 (40.9 s) predicts 164 s > 60 s; brute force not run at this size or larger
+E3,char k=5,10000,996.201,predicted,60,"the exact join for character 5-shingles took 39.8 s at n=2000 (1486414 candidates, 74% of all pairs, so the work grows with n^2); that predicts 996 s at n=10000 > 60 s, so character shingles run at n=2000"
+E2,,,,none,60,no cap needed
+E4,,,,none,60,no cap needed
+E5,,,,none,60,no cap needed
+E6,,,,none,60,no cap needed

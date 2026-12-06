@@ -1,0 +1,16 @@
+method,cluster_size,clusters
+lsh,2,169
+lsh,3,11
+lsh,4,3
+lsh,5,1
+lsh,6,1
+lsh_max_bucket_100,2,169
+lsh_max_bucket_100,3,11
+lsh_max_bucket_100,4,3
+lsh_max_bucket_100,5,1
+lsh_max_bucket_100,6,1
+exact (prefix filter),2,169
+exact (prefix filter),3,11
+exact (prefix filter),4,3
+exact (prefix filter),5,1
+exact (prefix filter),6,1
