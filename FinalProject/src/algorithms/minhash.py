@@ -141,7 +141,21 @@ class MinHasher:
         return mins
 
     def signatures(self, shingle_sets: Sequence[Iterable[int]]) -> np.ndarray:
-        """Return a ``(len(shingle_sets), num_perm)`` matrix of signatures in the hasher's dtype."""
+        """Return a ``(len(shingle_sets), num_perm)`` matrix of signatures in the hasher's dtype.
+
+        One vectorized :meth:`signature` call per document. (Hashing many
+        documents in one large batch was measured to be slower on this
+        machine: the large temporaries fall out of the CPU cache.)
+
+        Time Complexity:
+            O(k L) for L shingle values in total.
+
+        Examples:
+            >>> mh = MinHasher(num_perm=8, seed=2)
+            >>> sets = [{1, 2}, set(), {5}]
+            >>> bool((mh.signatures(sets) == np.stack([mh.signature(s) for s in sets])).all())
+            True
+        """
         out = np.empty((len(shingle_sets), self.num_perm), dtype=self.dtype)
         for i, s in enumerate(shingle_sets):
             out[i] = self.signature(s)
