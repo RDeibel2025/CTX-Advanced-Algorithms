@@ -3,47 +3,48 @@
 import copy
 import logging
 import math
-import numpy as np
 import os
-import pytest
 import random
 import subprocess
 import sys
-import utils.datasets as datasets
-import yaml
 
-from algorithms.lsh import LSHIndex
+import numpy as np
+import pytest
+import yaml
+from test_correctness import write
+
+import utils.datasets as datasets
 from algorithms.lsh import LSHIndex, collision_probability, threshold
-from algorithms.minhash import MinHasher
-from algorithms.minhash import P, MinHasher
-from algorithms.minhash import P, MinHasher, _mulmod, reference_signature
-from algorithms.pipeline import METHODS, NearDupPipeline
-from algorithms.pipeline import STAGES, NearDupPipeline
+from algorithms.minhash import MinHasher, P, _mulmod, reference_signature
+from algorithms.pipeline import METHODS, STAGES, NearDupPipeline
 from algorithms.prefix_filter import prefix_filter_pairs, prefix_length
-from algorithms.shingling import char_shingles, shingle_tokens, shingles
-from algorithms.shingling import shingle_hash, shingles
-from algorithms.shingling import shingles
-from algorithms.simhash import (block_bounds, candidate_pairs, fingerprint, hamming, hamming_reference,
-                                reference_fingerprint)
-from algorithms.verify import brute_force_pairs
+from algorithms.shingling import char_shingles, shingle_hash, shingle_tokens, shingles
+from algorithms.simhash import (
+    block_bounds,
+    candidate_pairs,
+    fingerprint,
+    hamming,
+    hamming_reference,
+    reference_fingerprint,
+)
 from algorithms.verify import brute_force_pairs, jaccard, verify_pairs
 from data_structures.bloom_filter import BloomFilter
 from data_structures.bucket_table import BucketTable
 from data_structures.union_find import UnionFind
 from main import DEFAULT_CONFIG, main
-from main import main
-from utils.config import ConfigError, load_config, pipeline_kwargs, quick, resolve_hardware, validate
+from utils.config import (
+    ConfigError,
+    load_config,
+    pipeline_kwargs,
+    quick,
+    resolve_hardware,
+    validate,
+)
 from utils.datasets import DatasetUnavailable, load_dataset, synthetic_of_size
-from utils.ingest import Document
 from utils.ingest import Document, load_tsv, normalize
-from utils.ingest import Document, normalize
-from utils.ingest import load_tsv
-from utils.ingest import normalize
 from utils.logging_setup import FORMAT, get_logger
-from utils.metrics import precision_recall
 from utils.metrics import precision_recall, reduction_ratio
 from utils.synthetic import generate_corpus
-from test_correctness import write
 
 
 def test_line_without_tab_reports_its_line_number(tmp_path):
@@ -96,7 +97,7 @@ def test_signature_shape_checked():
 
 
 def test_prefix_length_and_thresholds():
-    assert prefix_length(10, 0.7) == 4                     # 0.7 * 10 is 7.000000000000001 in floating point
+    assert prefix_length(10, 0.7) == 4  # 0.7 * 10 is 7.000000000000001 in floating point
     assert prefix_length(0, 0.7) == 0
     assert prefix_length(5, 1.0) == 1
     sets = [{1, 2}, {1, 2}, set(), set(), {3}]
@@ -134,11 +135,21 @@ def test_missing_keys_and_files(config, tmp_path):
 DEGENERATE = {
     "empty corpus": [],
     "one document": [Document("a", "just one document here with several words in it")],
-    "all identical": [Document(f"d{i}", "the same text in every document of this corpus") for i in range(5)],
+    "all identical": [
+        Document(f"d{i}", "the same text in every document of this corpus") for i in range(5)
+    ],
     "all empty": [Document(f"e{i}", "") for i in range(4)],
-    "shorter than k": [Document("s1", "two words"), Document("s2", "two words"), Document("s3", "other")],
-    "unicode and punctuation only": [Document("u1", "!!! ??? ..."), Document("u2", "éè 中文 ☃"),
-                                     Document("u3", "café naïve"), Document("u4", "café naïve")],
+    "shorter than k": [
+        Document("s1", "two words"),
+        Document("s2", "two words"),
+        Document("s3", "other"),
+    ],
+    "unicode and punctuation only": [
+        Document("u1", "!!! ??? ..."),
+        Document("u2", "éè 中文 ☃"),
+        Document("u3", "café naïve"),
+        Document("u4", "café naïve"),
+    ],
 }
 
 
@@ -149,7 +160,7 @@ def test_degenerate_corpora_match_brute_force(case, method):
     pipe = NearDupPipeline(method=method)
     truth = brute_force_pairs(pipe.shingle_all(docs), 0.7)
     result = pipe.run(docs)
-    assert result.pairs == truth                                # tiny inputs: every method finds everything
+    assert result.pairs == truth  # tiny inputs: every method finds everything
     assert all(len(c) >= 2 for c in result.clusters)
     if case in ("all identical", "all empty"):
         assert len(result.clusters) == 1 and len(result.clusters[0]) == len(docs)
@@ -165,7 +176,7 @@ def test_extreme_thresholds(t):
     lsh = NearDupPipeline(threshold=t).run(docs)
     assert set(lsh.pairs) <= set(brute_force_pairs(sets, t))
     if t == 1.0:
-        assert (0, len(docs) - 1, 1.0) in lsh.pairs              # an exact copy always collides
+        assert (0, len(docs) - 1, 1.0) in lsh.pairs  # an exact copy always collides
 
 
 def boilerplate_corpus(n=300, seed=13):
@@ -176,7 +187,9 @@ def boilerplate_corpus(n=300, seed=13):
     docs = []
     for i in range(n):
         if i % 10 == 9:
-            body = docs[i - 1].text.split(" ", 150)[150]          # repeat the previous body: a true near-duplicate
+            body = docs[i - 1].text.split(" ", 150)[
+                150
+            ]  # repeat the previous body: a true near-duplicate
         else:
             body = " ".join(rng.choice(vocab) for _ in range(75))
         docs.append(Document(f"b{i:04d}", boiler + " " + body))
@@ -193,8 +206,8 @@ def test_boilerplate_bucket_cap_cuts_work_and_recall_loss_is_reported(record_pro
     record_property("candidates_free", free.num_candidates)
     record_property("candidates_capped", capped.num_candidates)
     record_property("recall_loss", recall_free - recall_capped)
-    assert free.stats["largest_bucket"] > 20                     # the shared paragraph makes huge buckets
+    assert free.stats["largest_bucket"] > 20  # the shared paragraph makes huge buckets
     assert capped.stats["skipped_buckets"] > 0
-    assert capped.num_candidates < free.num_candidates / 5       # the cap removes most of the work
+    assert capped.num_candidates < free.num_candidates / 5  # the cap removes most of the work
     assert precision_capped == 1.0 and recall_capped <= recall_free
-    assert recall_capped >= 0.5                                  # and still finds most true pairs here
+    assert recall_capped >= 0.5  # and still finds most true pairs here

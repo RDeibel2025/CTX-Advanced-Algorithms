@@ -24,22 +24,49 @@ The same command with the same seed writes the same file byte for byte.
   edits each word with that probability by substituting it, inserting a
   word after it, or deleting it (one third each).
 - **Ground truth:** never the planted labels. Recall is always measured
-  against the exact all-pairs comparison (`neardup.verify.brute_force_pairs`),
+  against the exact pair set (brute force or the prefix-filter join),
   because an edited variant can fall below the threshold and unrelated
   documents can still be similar.
 
-The generator is `src/neardup/synthetic.py`; the benchmark generates its own
-corpora in memory with the same generator (`n_base` 100, 200, 400 and 800,
-seed 42).
+The generator is `src/utils/synthetic.py`. The experiments generate larger
+corpora (1,000 to 50,000 documents) in memory from the same seed with
+`utils.datasets.synthetic_of_size`; they are never written to disk or
+committed.
 
-## Planned real dataset (roadmap Week 2, not downloaded yet)
+## 20 Newsgroups (real text, downloaded, never committed)
 
-Nothing real is downloaded for this first prototype. The real corpus will be
-chosen in Week 2 of the roadmap, depending on licensing and size:
+The real corpus is the **20 Newsgroups** collection: 18,846 Usenet posts on
+20 topics, in the "bydate" version that scikit-learn distributes. It is
+attributed to Lang (1995), who collected it for the NewsWeeder project:
 
-- **Candidate 1:** a sample of public-domain books from Project Gutenberg,
-  split into fixed-size passages.
-- **Candidate 2:** a sample of a public web-text corpus.
+> Lang, K. (1995). NewsWeeder: Learning to filter netnews. In A. Prieditis &
+> S. Russell (Eds.), *Machine learning proceedings 1995* (pp. 331-339).
+> Morgan Kaufmann. https://doi.org/10.1016/B978-1-55860-377-6.50048-7
 
-Whichever is chosen will be sampled to a size the exact all-pairs baseline
-can still check, so recall stays measurable.
+Neither the scikit-learn documentation nor the dataset's home page states a
+license; the citation above is the conventional attribution.
+
+- **Download:** the first command that needs it calls
+  `sklearn.datasets.fetch_20newsgroups(subset="all", data_home="data/cache", remove=())`,
+  which caches the archive as `data/cache/20news-bydate_py3.pkz` (about 15 MB).
+  To fetch it ahead of time, from `FinalProject/`:
+
+  ```bash
+  python src/main.py run --dataset newsgroups --method prefix
+  ```
+
+- **Not committed:** `FinalProject/data/cache/` is in `.gitignore`. Nothing
+  downloaded is ever committed; a fresh clone downloads it again.
+- **Kept text:** headers, signatures and quoted replies are kept
+  (`remove=()`), because cross-posts, quoted replies and reposts are where
+  real near-duplicates appear.
+- **Document ids:** `ng_00000`, `ng_00001`, ... in scikit-learn's order.
+- **Ground truth:** the exact pairs from the prefix-filter join, which equals
+  brute force on every input where both were run.
+- **If the download fails** (no network or a proxy), the experiments skip
+  the 20 Newsgroups part of E4 and all of E5, and record the skip in
+  `results/processed/caps.csv`.
+
+The proposal named Project Gutenberg or a web-text sample as candidates;
+20 Newsgroups was chosen because it is public, a standard benchmark, small
+enough for an exact join to give ground truth, and full of real duplicates.

@@ -105,11 +105,23 @@ class NearDupPipeline:
         ValueError: For an unknown method or ``bands * rows != num_perm``.
     """
 
-    def __init__(self, k: int = 5, num_perm: int = 128, bands: int = 32, rows: int = 4,
-                 threshold: float = 0.7, seed: int = 42, logger: Optional[logging.Logger] = None,
-                 method: str = "lsh", shingle_mode: str = "word", dtype: str = "uint64",
-                 max_bucket: Optional[int] = None, k_bits: int = 3, exact_prefilter: bool = False,
-                 bloom_fp_rate: float = 0.01) -> None:
+    def __init__(
+        self,
+        k: int = 5,
+        num_perm: int = 128,
+        bands: int = 32,
+        rows: int = 4,
+        threshold: float = 0.7,
+        seed: int = 42,
+        logger: Optional[logging.Logger] = None,
+        method: str = "lsh",
+        shingle_mode: str = "word",
+        dtype: str = "uint64",
+        max_bucket: Optional[int] = None,
+        k_bits: int = 3,
+        exact_prefilter: bool = False,
+        bloom_fp_rate: float = 0.01,
+    ) -> None:
         if bands * rows != num_perm:
             raise ValueError(f"bands * rows must equal num_perm: {bands} * {rows} != {num_perm}")
         if method not in METHODS:
@@ -137,7 +149,9 @@ class NearDupPipeline:
 
     def _prefilter(self, tokens: List[List[str]]) -> Tuple[Dict[int, int], Dict[str, int]]:
         """Map each exact duplicate (by normalized text) to the first document with that text."""
-        bloom = BloomFilter(capacity=max(1, len(tokens)), fp_rate=self.bloom_fp_rate, seed=self.seed)
+        bloom = BloomFilter(
+            capacity=max(1, len(tokens)), fp_rate=self.bloom_fp_rate, seed=self.seed
+        )
         first: Dict[bytes, int] = {}
         dup_of: Dict[int, int] = {}
         hits = false_hits = 0
@@ -148,13 +162,23 @@ class NearDupPipeline:
                 if digest in first:
                     dup_of[i] = first[digest]
                     continue
-                false_hits += 1                    # a Bloom false positive: confirmed new, kept
+                false_hits += 1  # a Bloom false positive: confirmed new, kept
             first[digest] = i
-        return dup_of, {"exact_duplicates": len(dup_of), "bloom_hits": hits,
-                        "bloom_false_positives": false_hits, "bloom_bits": bloom.m, "bloom_k": bloom.k}
+        return dup_of, {
+            "exact_duplicates": len(dup_of),
+            "bloom_hits": hits,
+            "bloom_false_positives": false_hits,
+            "bloom_bits": bloom.m,
+            "bloom_k": bloom.k,
+        }
 
-    def run(self, documents: Sequence[Document], measure_memory: bool = False,
-            keep_bucket_sizes: bool = False, shingle_sets: Optional[Sequence[Set[int]]] = None) -> PipelineResult:
+    def run(
+        self,
+        documents: Sequence[Document],
+        measure_memory: bool = False,
+        keep_bucket_sizes: bool = False,
+        shingle_sets: Optional[Sequence[Set[int]]] = None,
+    ) -> PipelineResult:
         """Run all stages on ``documents``.
 
         Args:
@@ -182,8 +206,12 @@ class NearDupPipeline:
                 tracemalloc.stop()
         return result
 
-    def _run(self, documents: Sequence[Document], keep_bucket_sizes: bool,
-             shingle_sets: Optional[Sequence[Set[int]]] = None) -> PipelineResult:
+    def _run(
+        self,
+        documents: Sequence[Document],
+        keep_bucket_sizes: bool,
+        shingle_sets: Optional[Sequence[Set[int]]] = None,
+    ) -> PipelineResult:
         seconds: Dict[str, float] = {}
         stats: Dict[str, Any] = {}
         log = self.logger
@@ -202,27 +230,52 @@ class NearDupPipeline:
             dup_of, prefilter_stats = self._prefilter(tokens)
             stats.update(prefilter_stats)
             seconds["prefilter"] = time.perf_counter() - t0
-            log.info("prefilter: %d exact duplicates (%d Bloom hits, %d false positives) in %.3f s",
-                     len(dup_of), prefilter_stats["bloom_hits"], prefilter_stats["bloom_false_positives"],
-                     seconds["prefilter"])
+            log.info(
+                "prefilter: %d exact duplicates (%d Bloom hits, %d false positives) in %.3f s",
+                len(dup_of),
+                prefilter_stats["bloom_hits"],
+                prefilter_stats["bloom_false_positives"],
+                seconds["prefilter"],
+            )
             t0 = time.perf_counter()
         reps = [i for i in range(n) if i not in dup_of]
         sets = [shingle_tokens(tokens[i], self.k, self.shingle_mode) for i in reps]
         seconds["shingle"] = time.perf_counter() - t0
-        log.info("shingle: %d documents, %d shingles (k=%d, %s) in %.3f s",
-                 len(sets), sum(len(s) for s in sets), self.k, self.shingle_mode, seconds["shingle"])
+        log.info(
+            "shingle: %d documents, %d shingles (k=%d, %s) in %.3f s",
+            len(sets),
+            sum(len(s) for s in sets),
+            self.k,
+            self.shingle_mode,
+            seconds["shingle"],
+        )
         return self._stages(documents, sets, reps, dup_of, seconds, stats, keep_bucket_sizes)
 
-    def _from_sets(self, documents: Sequence[Document], sets: List[Set[int]],
-                   keep_bucket_sizes: bool) -> PipelineResult:
+    def _from_sets(
+        self, documents: Sequence[Document], sets: List[Set[int]], keep_bucket_sizes: bool
+    ) -> PipelineResult:
         """Run the stages after shingling on precomputed sets."""
         self.logger.info("shingle: reused %d precomputed shingle sets in %.3f s", len(sets), 0.0)
-        return self._stages(documents, sets, list(range(len(documents))), {}, {"shingle": 0.0}, {},
-                            keep_bucket_sizes)
+        return self._stages(
+            documents,
+            sets,
+            list(range(len(documents))),
+            {},
+            {"shingle": 0.0},
+            {},
+            keep_bucket_sizes,
+        )
 
-    def _stages(self, documents: Sequence[Document], sets: List[Set[int]], reps: List[int],
-                dup_of: Dict[int, int], seconds: Dict[str, float], stats: Dict[str, Any],
-                keep_bucket_sizes: bool) -> PipelineResult:
+    def _stages(
+        self,
+        documents: Sequence[Document],
+        sets: List[Set[int]],
+        reps: List[int],
+        dup_of: Dict[int, int],
+        seconds: Dict[str, float],
+        stats: Dict[str, Any],
+        keep_bucket_sizes: bool,
+    ) -> PipelineResult:
         """The sign, index, verify and cluster stages on the representatives' shingle sets."""
         log = self.logger
         n = len(documents)
@@ -249,12 +302,20 @@ class NearDupPipeline:
             for i, sig in enumerate(signatures):
                 index.insert(i, sig)
             candidates = index.candidate_pairs()
-            stats.update(largest_bucket=index.largest_bucket(), skipped_buckets=index.skipped_buckets,
-                         skipped_pairs=index.skipped_pairs)
+            stats.update(
+                largest_bucket=index.largest_bucket(),
+                skipped_buckets=index.skipped_buckets,
+                skipped_pairs=index.skipped_pairs,
+            )
             if keep_bucket_sizes:
                 stats["bucket_sizes"] = index.bucket_sizes()
-            log.debug("buckets: largest %d, skipped %d buckets (%d pairs) with max_bucket=%s",
-                      stats["largest_bucket"], index.skipped_buckets, index.skipped_pairs, self.max_bucket)
+            log.debug(
+                "buckets: largest %d, skipped %d buckets (%d pairs) with max_bucket=%s",
+                stats["largest_bucket"],
+                index.skipped_buckets,
+                index.skipped_pairs,
+                self.max_bucket,
+            )
             detail = f"{len(candidates)} candidate pairs from b={self.bands}, r={self.rows}"
         elif self.method == "simhash":
             sim_stats: Dict[str, int] = {}
@@ -280,8 +341,13 @@ class NearDupPipeline:
             num_candidates = len(candidates)
         pairs = self._expand(rep_pairs, reps, dup_of)
         seconds["verify"] = time.perf_counter() - t0
-        log.info("verify: %d of %d candidates have J >= %.2f in %.3f s",
-                 len(rep_pairs), num_candidates, self.threshold, seconds["verify"])
+        log.info(
+            "verify: %d of %d candidates have J >= %.2f in %.3f s",
+            len(rep_pairs),
+            num_candidates,
+            self.threshold,
+            seconds["verify"],
+        )
 
         t0 = time.perf_counter()
         uf = UnionFind(n)
@@ -289,11 +355,23 @@ class NearDupPipeline:
             uf.union(i, j)
         clusters = uf.groups()
         seconds["cluster"] = time.perf_counter() - t0
-        log.info("cluster: %d clusters covering %d documents in %.3f s",
-                 len(clusters), sum(len(c) for c in clusters), seconds["cluster"])
+        log.info(
+            "cluster: %d clusters covering %d documents in %.3f s",
+            len(clusters),
+            sum(len(c) for c in clusters),
+            seconds["cluster"],
+        )
         stats["candidates"] = num_candidates
-        return PipelineResult([d.doc_id for d in documents], pairs, clusters, num_candidates, seconds, None,
-                              self.method, stats)
+        return PipelineResult(
+            [d.doc_id for d in documents],
+            pairs,
+            clusters,
+            num_candidates,
+            seconds,
+            None,
+            self.method,
+            stats,
+        )
 
     def _expand(self, rep_pairs: List[Pair], reps: List[int], dup_of: Dict[int, int]) -> List[Pair]:
         """Map pairs of representatives back to document indices and add the exact duplicates."""
@@ -310,7 +388,10 @@ class NearDupPipeline:
         if self.threshold <= 1.0:
             for members in group.values():
                 members.sort()
-                out.extend((members[x], members[y], 1.0) for x in range(len(members))
-                           for y in range(x + 1, len(members)))
+                out.extend(
+                    (members[x], members[y], 1.0)
+                    for x in range(len(members))
+                    for y in range(x + 1, len(members))
+                )
         out.sort(key=lambda p: (p[0], p[1]))
         return out

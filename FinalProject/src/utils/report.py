@@ -63,53 +63,136 @@ def text(x: Any) -> str:
 
 def markdown_table(df: pd.DataFrame, columns: Sequence[Column]) -> str:
     """Render ``df`` as a Markdown table with the given (column, header, formatter) triples."""
-    lines = ["| " + " | ".join(h for _, h, _ in columns) + " |",
-             "|" + "|".join("---" if f is text else "---:" for _, _, f in columns) + "|"]
+    lines = [
+        "| " + " | ".join(h for _, h, _ in columns) + " |",
+        "|" + "|".join("---" if f is text else "---:" for _, _, f in columns) + "|",
+    ]
     for _, row in df.iterrows():
         lines.append("| " + " | ".join(f(row.get(c)) for c, _, f in columns) + " |")
     return "\n".join(lines)
 
 
 def time_cols(prefix: str = "seconds") -> List[Column]:
-    return [(f"{prefix}_median", "median s", sig), (f"{prefix}_min", "min s", sig), (f"{prefix}_max", "max s", sig)]
+    return [
+        (f"{prefix}_median", "median s", sig),
+        (f"{prefix}_min", "min s", sig),
+        (f"{prefix}_max", "max s", sig),
+    ]
 
 
 TABLES: Dict[str, Tuple[str, List[Column], Optional[Callable[[pd.DataFrame], pd.DataFrame]]]] = {
-    "E1": ("E1 scaling (synthetic)", [("n", "n", integer), ("method", "method", text)] + time_cols()
-           + [("throughput", "docs/s", sig), ("candidates", "candidates", integer), ("pairs", "pairs", integer),
-              ("recall", "recall", ratio), ("precision", "precision", ratio)],
-           lambda d: d.assign(throughput=d.n / d.seconds_median)),
-    "E1_slopes": ("E1 fitted log-log slopes", [("method", "method", text), ("sizes_run", "sizes run", integer),
-                                               ("largest_n", "largest n", integer), ("slope", "slope", sig)], None),
-    "E2": ("E2 banding sweep", [("bands", "b", integer), ("rows", "r", integer),
-                                ("threshold_estimate", "(1/b)^(1/r)", sig), ("candidates", "candidates", integer),
-                                ("pairs", "pairs", integer), ("true_pairs", "true pairs", integer),
-                                ("recall", "recall", ratio), ("candidate_precision", "cand. precision", ratio),
-                                ("largest_bucket", "largest bucket", integer)] + time_cols(), None),
-    "E3": ("E3 shingle size", [("n", "n", integer), ("mode", "shingles", text), ("k", "k", integer),
-                               ("mean_set_size", "shingles/doc", sig), ("true_pairs", "exact pairs", integer),
-                               ("pairs", "LSH pairs", integer), ("candidates", "candidates", integer),
-                               ("recall", "recall", ratio), ("truth_seconds", "exact join s", sig)] + time_cols(),
-           None),
-    "E4": ("E4 MinHash-LSH vs SimHash", [("dataset", "dataset", text), ("n", "n", integer),
-                                         ("method", "method", text), ("candidates", "candidates", integer),
-                                         ("pairs", "pairs", integer), ("true_pairs", "true pairs", integer),
-                                         ("recall", "recall", ratio), ("precision", "precision", ratio),
-                                         ("candidate_precision", "cand. precision", ratio)] + time_cols(), None),
-    "E5": ("E5 20 Newsgroups", [("method", "method", text), ("n", "n", integer),
-                                ("candidates", "candidates", integer), ("pairs", "pairs", integer),
-                                ("true_pairs", "true pairs", integer), ("recall", "recall", ratio),
-                                ("precision", "precision", ratio), ("clusters", "clusters", integer),
-                                ("largest_bucket", "largest bucket", integer),
-                                ("skipped_pairs", "skipped pairs", integer),
-                                ("exact_duplicates", "exact dups", integer)] + time_cols(), None),
-    "E6": ("E6 memory per document", [("n", "n", integer), ("structure", "structure", text),
-                                      ("retained_kib_per_doc", "retained KiB/doc", sig),
-                                      ("peak_kib_per_doc", "peak KiB/doc", sig),
-                                      ("retained_kib", "retained KiB", sig)], None),
-    "caps": ("Caps and skipped settings", [("experiment", "experiment", text), ("setting", "setting", text),
-                                           ("n", "n", integer), ("kind", "kind", text),
-                                           ("seconds", "seconds", sig), ("note", "note", text)], None),
+    "E1": (
+        "E1 scaling (synthetic)",
+        [("n", "n", integer), ("method", "method", text)]
+        + time_cols()
+        + [
+            ("throughput", "docs/s", sig),
+            ("candidates", "candidates", integer),
+            ("pairs", "pairs", integer),
+            ("recall", "recall", ratio),
+            ("precision", "precision", ratio),
+        ],
+        lambda d: d.assign(throughput=d.n / d.seconds_median),
+    ),
+    "E1_slopes": (
+        "E1 fitted log-log slopes",
+        [
+            ("method", "method", text),
+            ("sizes_run", "sizes run", integer),
+            ("largest_n", "largest n", integer),
+            ("slope", "slope", sig),
+        ],
+        None,
+    ),
+    "E2": (
+        "E2 banding sweep",
+        [
+            ("bands", "b", integer),
+            ("rows", "r", integer),
+            ("threshold_estimate", "(1/b)^(1/r)", sig),
+            ("candidates", "candidates", integer),
+            ("pairs", "pairs", integer),
+            ("true_pairs", "true pairs", integer),
+            ("recall", "recall", ratio),
+            ("candidate_precision", "cand. precision", ratio),
+            ("largest_bucket", "largest bucket", integer),
+        ]
+        + time_cols(),
+        None,
+    ),
+    "E3": (
+        "E3 shingle size",
+        [
+            ("n", "n", integer),
+            ("mode", "shingles", text),
+            ("k", "k", integer),
+            ("mean_set_size", "shingles/doc", sig),
+            ("true_pairs", "exact pairs", integer),
+            ("pairs", "LSH pairs", integer),
+            ("candidates", "candidates", integer),
+            ("recall", "recall", ratio),
+            ("truth_seconds", "exact join s", sig),
+        ]
+        + time_cols(),
+        None,
+    ),
+    "E4": (
+        "E4 MinHash-LSH vs SimHash",
+        [
+            ("dataset", "dataset", text),
+            ("n", "n", integer),
+            ("method", "method", text),
+            ("candidates", "candidates", integer),
+            ("pairs", "pairs", integer),
+            ("true_pairs", "true pairs", integer),
+            ("recall", "recall", ratio),
+            ("precision", "precision", ratio),
+            ("candidate_precision", "cand. precision", ratio),
+        ]
+        + time_cols(),
+        None,
+    ),
+    "E5": (
+        "E5 20 Newsgroups",
+        [
+            ("method", "method", text),
+            ("n", "n", integer),
+            ("candidates", "candidates", integer),
+            ("pairs", "pairs", integer),
+            ("true_pairs", "true pairs", integer),
+            ("recall", "recall", ratio),
+            ("precision", "precision", ratio),
+            ("clusters", "clusters", integer),
+            ("largest_bucket", "largest bucket", integer),
+            ("skipped_pairs", "skipped pairs", integer),
+            ("exact_duplicates", "exact dups", integer),
+        ]
+        + time_cols(),
+        None,
+    ),
+    "E6": (
+        "E6 memory per document",
+        [
+            ("n", "n", integer),
+            ("structure", "structure", text),
+            ("retained_kib_per_doc", "retained KiB/doc", sig),
+            ("peak_kib_per_doc", "peak KiB/doc", sig),
+            ("retained_kib", "retained KiB", sig),
+        ],
+        None,
+    ),
+    "caps": (
+        "Caps and skipped settings",
+        [
+            ("experiment", "experiment", text),
+            ("setting", "setting", text),
+            ("n", "n", integer),
+            ("kind", "kind", text),
+            ("seconds", "seconds", sig),
+            ("note", "note", text),
+        ],
+        None,
+    ),
 }
 
 
@@ -137,7 +220,9 @@ def write_tables(processed: str, tables: str) -> List[str]:
         md = os.path.join(tables, f"{name}.md")
         with open(md, "w", encoding="utf-8") as handle:
             handle.write(f"### {title}\n\n{markdown_table(df, columns)}\n")
-        df[[c for c, _, _ in columns if c in df.columns]].to_csv(os.path.join(tables, f"{name}.csv"), index=False)
+        df[[c for c, _, _ in columns if c in df.columns]].to_csv(
+            os.path.join(tables, f"{name}.csv"), index=False
+        )
         out.append(md)
     return out
 

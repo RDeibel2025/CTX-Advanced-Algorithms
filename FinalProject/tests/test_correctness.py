@@ -7,47 +7,47 @@ Edge cases are in test_edge_cases.py and timing, memory and stress checks in tes
 import copy
 import logging
 import math
-import numpy as np
 import os
-import pytest
 import random
 import subprocess
 import sys
-import utils.datasets as datasets
+
+import numpy as np
+import pytest
 import yaml
 
-from algorithms.lsh import LSHIndex
+import utils.datasets as datasets
 from algorithms.lsh import LSHIndex, collision_probability, threshold
-from algorithms.minhash import MinHasher
-from algorithms.minhash import P, MinHasher
-from algorithms.minhash import P, MinHasher, _mulmod, reference_signature
-from algorithms.pipeline import METHODS, NearDupPipeline
-from algorithms.pipeline import STAGES, NearDupPipeline
+from algorithms.minhash import MinHasher, P, _mulmod, reference_signature
+from algorithms.pipeline import METHODS, STAGES, NearDupPipeline
 from algorithms.prefix_filter import prefix_filter_pairs, prefix_length
-from algorithms.shingling import char_shingles, shingle_tokens, shingles
-from algorithms.shingling import shingle_hash, shingles
-from algorithms.shingling import shingles
-from algorithms.simhash import (block_bounds, candidate_pairs, fingerprint, hamming, hamming_reference,
-                                reference_fingerprint)
-from algorithms.verify import brute_force_pairs
+from algorithms.shingling import char_shingles, shingle_hash, shingle_tokens, shingles
+from algorithms.simhash import (
+    block_bounds,
+    candidate_pairs,
+    fingerprint,
+    hamming,
+    hamming_reference,
+    reference_fingerprint,
+)
 from algorithms.verify import brute_force_pairs, jaccard, verify_pairs
 from data_structures.bloom_filter import BloomFilter
 from data_structures.bucket_table import BucketTable
 from data_structures.union_find import UnionFind
 from main import DEFAULT_CONFIG, main
-from main import main
-from utils.config import ConfigError, load_config, pipeline_kwargs, quick, resolve_hardware, validate
+from utils.config import (
+    ConfigError,
+    load_config,
+    pipeline_kwargs,
+    quick,
+    resolve_hardware,
+    validate,
+)
 from utils.datasets import DatasetUnavailable, load_dataset, synthetic_of_size
-from utils.ingest import Document
 from utils.ingest import Document, load_tsv, normalize
-from utils.ingest import Document, normalize
-from utils.ingest import load_tsv
-from utils.ingest import normalize
 from utils.logging_setup import FORMAT, get_logger
-from utils.metrics import precision_recall
 from utils.metrics import precision_recall, reduction_ratio
 from utils.synthetic import generate_corpus
-
 
 # ============================================================================
 # From the Week 14/15 test_ingest.py
@@ -63,7 +63,11 @@ def write(tmp_path, text):
 def test_load_tsv_parses_lines_and_skips_blanks(tmp_path):
     path = write(tmp_path, "d1\tHello world\n\nd2\tSecond\tdocument with a tab\n   \nd3\t\n")
     docs = load_tsv(path)
-    assert docs == [Document("d1", "Hello world"), Document("d2", "Second\tdocument with a tab"), Document("d3", "")]
+    assert docs == [
+        Document("d1", "Hello world"),
+        Document("d2", "Second\tdocument with a tab"),
+        Document("d3", ""),
+    ]
 
 
 def test_documents_are_frozen():
@@ -89,7 +93,6 @@ def test_logger_format_and_no_duplicate_handlers():
     assert second.level == logging.DEBUG
 
 
-
 # ============================================================================
 # From the Week 14/15 test_shingling.py
 # ============================================================================
@@ -107,7 +110,7 @@ def test_anchor_counts():
 
 def test_values_are_64_bit():
     values = shingles("the quick brown fox jumps over the lazy dog".split(), 3)
-    assert all(0 <= v < 2 ** 64 for v in values)
+    assert all(0 <= v < 2**64 for v in values)
 
 
 def test_repeated_windows_collapse():
@@ -115,10 +118,14 @@ def test_repeated_windows_collapse():
 
 
 def test_hash_is_the_same_in_another_process():
-    code = ("import sys; sys.path.insert(0, sys.argv[1]); "
-            "from algorithms.shingling import shingle_hash; print(shingle_hash(['near', 'duplicate', 'test']))")
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); "
+        "from algorithms.shingling import shingle_hash; print(shingle_hash(['near', 'duplicate', 'test']))"
+    )
     env = dict(os.environ, PYTHONHASHSEED="12345")
-    out = subprocess.run([sys.executable, "-c", code, SRC], capture_output=True, text=True, env=env, check=True)
+    out = subprocess.run(
+        [sys.executable, "-c", code, SRC], capture_output=True, text=True, env=env, check=True
+    )
     assert int(out.stdout.strip()) == shingle_hash(["near", "duplicate", "test"])
 
 
@@ -133,7 +140,6 @@ def test_shingle_set_is_order_independent():
     assert np.array_equal(mh.signature(sorted(s)), mh.signature(sorted(s, reverse=True)))
 
 
-
 # ============================================================================
 # From the Week 14/15 test_minhash.py
 # ============================================================================
@@ -144,8 +150,8 @@ def random_sets(count=20, seed=7):
     sets = [set()]
     for i in range(count - 1):
         size = int(rng.integers(1, 300))
-        sets.append({int(v) for v in rng.integers(0, 2 ** 64, size=size, dtype=np.uint64)})
-    sets.append({0, 1, P - 1, P, P + 1, 2 ** 64 - 1})  # edge values around p and 2^64
+        sets.append({int(v) for v in rng.integers(0, 2**64, size=size, dtype=np.uint64)})
+    sets.append({0, 1, P - 1, P, P + 1, 2**64 - 1})  # edge values around p and 2^64
     return sets
 
 
@@ -188,10 +194,10 @@ def test_disjoint_large_sets_estimate_below_005():
 
 def test_constructed_half_similarity_within_three_standard_errors():
     rng = np.random.default_rng(11)
-    pool = [int(v) for v in rng.choice(2 ** 40, size=400, replace=False)]
-    shared = round(400 * 0.5 / 1.5)                      # 133 shared of 200 each
+    pool = [int(v) for v in rng.choice(2**40, size=400, replace=False)]
+    shared = round(400 * 0.5 / 1.5)  # 133 shared of 200 each
     a = set(pool[:200])
-    b = set(pool[:shared]) | set(pool[200:200 + 200 - shared])
+    b = set(pool[:shared]) | set(pool[200 : 200 + 200 - shared])
     true_j = len(a & b) / len(a | b)
     mh = MinHasher(num_perm=128, seed=42)
     est = mh.estimate_jaccard(mh.signature(a), mh.signature(b))
@@ -215,7 +221,6 @@ def test_signatures_matrix_and_shape_check():
         MinHasher(num_perm=0)
 
 
-
 # ============================================================================
 # From the Week 14/15 test_lsh.py
 # ============================================================================
@@ -226,7 +231,9 @@ def test_threshold_anchors():
     assert round(threshold(32, 4), 6) == 0.420448
 
 
-@pytest.mark.parametrize("s, expected", [(0.1, 0.003195), (0.3, 0.229145), (0.5, 0.873211), (0.7, 0.999847)])
+@pytest.mark.parametrize(
+    "s, expected", [(0.1, 0.003195), (0.3, 0.229145), (0.5, 0.873211), (0.7, 0.999847)]
+)
 def test_collision_probability_b32_r4(s, expected):
     assert round(collision_probability(s, 32, 4), 6) == expected
 
@@ -241,7 +248,7 @@ def test_identical_signatures_always_collide():
     rng = np.random.default_rng(2)
     idx = LSHIndex()
     for i in range(50):
-        sig = mh.signature({int(v) for v in rng.integers(0, 2 ** 63, size=100)})
+        sig = mh.signature({int(v) for v in rng.integers(0, 2**63, size=100)})
         idx.insert(2 * i, sig)
         idx.insert(2 * i + 1, sig.copy())
     pairs = idx.candidate_pairs()
@@ -276,7 +283,6 @@ def test_query_returns_bucket_mates():
     assert idx.largest_bucket() == 2 and idx.size == 3
 
 
-
 # ============================================================================
 # From the Week 14/15 test_verify_and_clusters.py
 # ============================================================================
@@ -292,8 +298,8 @@ def test_jaccard_values():
 
 TOY = [
     Document("t0", "the cat sat on the mat today"),
-    Document("t1", "the cat sat on the mat today"),        # identical to t0
-    Document("t2", "the cat sat on the mat yesterday"),    # one word changed
+    Document("t1", "the cat sat on the mat today"),  # identical to t0
+    Document("t2", "the cat sat on the mat yesterday"),  # one word changed
     Document("t3", "a completely different sentence about dogs"),
     Document("t4", "another unrelated line of text here"),
     Document("t5", "a completely different sentence about cats"),
@@ -346,7 +352,6 @@ def test_metrics():
     assert reduction_ratio(0, 1) == 1.0
 
 
-
 # ============================================================================
 # From the Week 14/15 test_prefix_filter.py
 # ============================================================================
@@ -389,8 +394,7 @@ def test_prefix_filter_equals_brute_force_on_a_generated_corpus(t):
     stats = {}
     assert prefix_filter_pairs(sets, t, stats) == brute_force_pairs(sets, t)
     n = len(sets)
-    assert stats["candidates"] < n * (n - 1) // 2          # it did skip pairs
-
+    assert stats["candidates"] < n * (n - 1) // 2  # it did skip pairs
 
 
 # ============================================================================
@@ -401,7 +405,7 @@ def test_prefix_filter_equals_brute_force_on_a_generated_corpus(t):
 def test_fingerprint_matches_bit_by_bit_reference():
     rng = np.random.default_rng(5)
     for size in (0, 1, 2, 3, 10, 64, 250):
-        s = {int(v) for v in rng.integers(0, 2 ** 64, size=size, dtype=np.uint64)}
+        s = {int(v) for v in rng.integers(0, 2**64, size=size, dtype=np.uint64)}
         assert fingerprint(s) == reference_fingerprint(s)
 
 
@@ -410,21 +414,25 @@ def test_hamming_matches_reference():
     for _ in range(500):
         a, b = rng.getrandbits(64), rng.getrandbits(64)
         assert hamming(a, b) == hamming_reference(a, b)
-    assert hamming(5, 5) == 0 and hamming(0, 2 ** 64 - 1) == 64
+    assert hamming(5, 5) == 0 and hamming(0, 2**64 - 1) == 64
 
 
 def test_pigeonhole_tables_find_every_pair_within_k_bits():
     rng = random.Random(3)
     base = [rng.getrandbits(64) for _ in range(60)]
     prints = list(base)
-    for b in base[:40]:                                   # planted near copies, 0..6 flipped bits
+    for b in base[:40]:  # planted near copies, 0..6 flipped bits
         flipped = b
         for bit in rng.sample(range(64), rng.randint(0, 6)):
             flipped ^= 1 << bit
         prints.append(flipped)
     for k in (0, 1, 3, 5):
-        expected = {(i, j) for i in range(len(prints)) for j in range(i + 1, len(prints))
-                    if hamming(prints[i], prints[j]) <= k}
+        expected = {
+            (i, j)
+            for i in range(len(prints))
+            for j in range(i + 1, len(prints))
+            if hamming(prints[i], prints[j]) <= k
+        }
         assert candidate_pairs(prints, k) == expected
 
 
@@ -442,7 +450,6 @@ def test_similar_sets_have_close_fingerprints():
     b = set(list(a)[:290]) | {rng.getrandbits(64) for _ in range(10)}
     c = {rng.getrandbits(64) for _ in range(300)}
     assert hamming(fingerprint(a), fingerprint(b)) < hamming(fingerprint(a), fingerprint(c))
-
 
 
 # ============================================================================
@@ -465,7 +472,7 @@ def test_bloom_false_positive_rate_within_2x_of_p_at_10000():
     bf = BloomFilter(capacity=10_000, fp_rate=p, seed=7)
     for i in range(10_000):
         bf.add(f"member-{i}")
-    assert all(f"member-{i}" in bf for i in range(10_000))          # no false negatives
+    assert all(f"member-{i}" in bf for i in range(10_000))  # no false negatives
     trials = 100_000
     false_pos = sum(f"other-{i}" in bf for i in range(trials))
     assert false_pos / trials <= 2 * p
@@ -497,12 +504,16 @@ def test_lsh_max_bucket_caps_work_on_identical_signatures():
 
 
 def test_uint32_signatures():
-    a = {int(v) for v in np.random.default_rng(1).integers(0, 2 ** 63, size=200)}
-    b = set(list(a)[:150]) | {int(v) for v in np.random.default_rng(2).integers(0, 2 ** 63, size=50)}
+    a = {int(v) for v in np.random.default_rng(1).integers(0, 2**63, size=200)}
+    b = set(list(a)[:150]) | {int(v) for v in np.random.default_rng(2).integers(0, 2**63, size=50)}
     m64, m32 = MinHasher(seed=4), MinHasher(seed=4, dtype="uint32")
     s64, s32 = m64.signature(a), m32.signature(a)
-    assert s32.dtype == np.uint32 and np.array_equal(s32, (s64 & np.uint64(0xFFFFFFFF)).astype(np.uint32))
-    assert MinHasher.estimate_jaccard(s32, m32.signature(b)) == MinHasher.estimate_jaccard(s64, m64.signature(b))
+    assert s32.dtype == np.uint32 and np.array_equal(
+        s32, (s64 & np.uint64(0xFFFFFFFF)).astype(np.uint32)
+    )
+    assert MinHasher.estimate_jaccard(s32, m32.signature(b)) == MinHasher.estimate_jaccard(
+        s64, m64.signature(b)
+    )
     assert m32.signature(set()).tolist() == [P & 0xFFFFFFFF] * 128
     assert m32.signatures([a, b]).nbytes * 2 == m64.signatures([a, b]).nbytes
     with pytest.raises(ValueError):
@@ -514,7 +525,7 @@ def test_uint32_signatures():
 
 
 def test_char_shingles():
-    assert len(char_shingles(["abc", "de"], 3)) == 4          # "abc de": abc, bc_, c_d, _de
+    assert len(char_shingles(["abc", "de"], 3)) == 4  # "abc de": abc, bc_, c_d, _de
     assert char_shingles(["ab"], 5) == char_shingles(["ab"], 9)
     assert char_shingles([], 5) == set()
     assert shingle_tokens("a b c".split(), 2, "word") == shingles("a b c".split(), 2)
@@ -524,7 +535,9 @@ def test_char_shingles():
 
 def corpus_with_exact_duplicates():
     docs = generate_corpus(n_base=40, seed=8)
-    extra = [Document(f"copy_{i}", docs[i].text.upper() + " !!") for i in range(0, 12, 2)]   # same normalized text
+    extra = [
+        Document(f"copy_{i}", docs[i].text.upper() + " !!") for i in range(0, 12, 2)
+    ]  # same normalized text
     return docs + extra
 
 
@@ -535,9 +548,9 @@ def test_every_method_returns_exact_pairs(method):
     truth = brute_force_pairs(pipe.shingle_all(docs), 0.7)
     result = pipe.run(docs)
     assert result.method == method
-    assert set(result.pairs) <= set(truth)                      # never a false positive, same J values
+    assert set(result.pairs) <= set(truth)  # never a false positive, same J values
     if method in ("brute", "prefix"):
-        assert result.pairs == truth                            # the exact methods find everything
+        assert result.pairs == truth  # the exact methods find everything
 
 
 @pytest.mark.parametrize("method", METHODS)
@@ -548,7 +561,6 @@ def test_exact_prefilter_changes_nothing_but_the_work(method):
     assert pre.pairs == plain.pairs and pre.clusters == plain.clusters
     assert pre.stats["exact_duplicates"] == 6
     assert "prefilter" in pre.stage_seconds
-
 
 
 # ============================================================================
@@ -606,7 +618,11 @@ def test_memory_measurement_is_optional():
 
 
 def test_cluster_ids_and_bad_banding():
-    docs = [Document("a", "x y z w v u t s"), Document("b", "x y z w v u t s"), Document("c", "q r")]
+    docs = [
+        Document("a", "x y z w v u t s"),
+        Document("b", "x y z w v u t s"),
+        Document("c", "q r"),
+    ]
     result = NearDupPipeline(k=3).run(docs)
     assert result.cluster_ids() == [["a", "b"]]
     try:
@@ -620,7 +636,7 @@ def test_cluster_ids_and_bad_banding():
 def test_on_a_60_document_synthetic_corpus():
     from utils.synthetic import generate_corpus
 
-    docs = generate_corpus(n_base=37, dup_fraction=0.25, seed=2)   # exactly 60 documents
+    docs = generate_corpus(n_base=37, dup_fraction=0.25, seed=2)  # exactly 60 documents
     assert len(docs) == 60
     pipe = NearDupPipeline(threshold=0.7)
     result = pipe.run(docs)
@@ -632,7 +648,6 @@ def test_on_a_60_document_synthetic_corpus():
     assert precision == 1.0 and recall >= 0.9
 
 
-
 # ============================================================================
 # From the Week 14/15 test_config_datasets.py
 # ============================================================================
@@ -641,24 +656,25 @@ def test_on_a_60_document_synthetic_corpus():
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-
-
 def test_default_config_loads(config):
     assert config["seed"] == 42 and config["pipeline"]["bands"] * config["pipeline"]["rows"] == 128
     assert pipeline_kwargs(config)["seed"] == 42
     assert config["experiments"]["trials"] == 3
 
 
-@pytest.mark.parametrize("path, value, message", [
-    (("pipeline", "bands"), 30, "must equal pipeline.num_perm"),
-    (("pipeline", "threshold"), 1.5, "threshold must be in"),
-    (("pipeline", "method"), "magic", "pipeline.method must be one of"),
-    (("data", "default_dataset"), "web", "default_dataset must be one of"),
-    (("pipeline", "max_bucket"), 1, "max_bucket must be null"),
-    (("experiments", "trials"), 0, "trials must be at least 1"),
-    (("pipeline", "k"), "five", "pipeline.k must be int"),
-    (("pipeline", "exact_prefilter"), "yes", "exact_prefilter must be bool"),
-])
+@pytest.mark.parametrize(
+    "path, value, message",
+    [
+        (("pipeline", "bands"), 30, "must equal pipeline.num_perm"),
+        (("pipeline", "threshold"), 1.5, "threshold must be in"),
+        (("pipeline", "method"), "magic", "pipeline.method must be one of"),
+        (("data", "default_dataset"), "web", "default_dataset must be one of"),
+        (("pipeline", "max_bucket"), 1, "max_bucket must be null"),
+        (("experiments", "trials"), 0, "trials must be at least 1"),
+        (("pipeline", "k"), "five", "pipeline.k must be int"),
+        (("pipeline", "exact_prefilter"), "yes", "exact_prefilter must be bool"),
+    ],
+)
 def test_validation_errors(config, path, value, message):
     bad = copy.deepcopy(config)
     bad[path[0]][path[1]] = value
@@ -672,13 +688,13 @@ def test_hardware_and_quick(config):
     assert resolved["hardware"]["cpu_count"] >= 1
     small = quick(config)
     assert max(small["experiments"]["E1"]["sizes"]) <= 400 and small["experiments"]["trials"] == 1
-    assert config["experiments"]["trials"] == 3                           # the original is untouched
+    assert config["experiments"]["trials"] == 3  # the original is untouched
 
 
 def test_synthetic_and_tsv_loaders(config):
     assert len(synthetic_of_size(137, seed=3)) == 137
     assert synthetic_of_size(50, seed=3) == synthetic_of_size(50, seed=3)
-    assert len(load_dataset("synthetic", config)) == 581                 # the configured n_base = 400 corpus
+    assert len(load_dataset("synthetic", config)) == 581  # the configured n_base = 400 corpus
     tsv = load_dataset("tsv", config, path=os.path.join(PROJECT, "data", "synthetic_corpus.tsv"))
     assert len(tsv) == 581 and tsv[0].doc_id == "doc_00000"
     with pytest.raises(ValueError):
@@ -696,8 +712,10 @@ def test_newsgroups_failure_is_reported(monkeypatch, tmp_path):
         datasets.load_newsgroups(str(tmp_path))
 
 
-@pytest.mark.skipif(not os.path.isfile(os.path.join(PROJECT, "data", "cache", "20news-bydate_py3.pkz")),
-                    reason="20 Newsgroups is not cached (it is downloaded on first use, never committed)")
+@pytest.mark.skipif(
+    not os.path.isfile(os.path.join(PROJECT, "data", "cache", "20news-bydate_py3.pkz")),
+    reason="20 Newsgroups is not cached (it is downloaded on first use, never committed)",
+)
 def test_newsgroups_loads_from_cache(config):
     config["data"]["cache_dir"] = os.path.join(PROJECT, "data", "cache")
     docs = load_dataset("newsgroups", config, n=25)
@@ -706,13 +724,25 @@ def test_newsgroups_loads_from_cache(config):
 
 def test_main_run_with_config_options(tmp_path, capsys):
     log = tmp_path / "run.log"
-    assert main(["run", "--dataset", "synthetic", "--method", "prefix", "--exact-prefilter",
-                 "--log-file", str(log)]) == 0
+    assert (
+        main(
+            [
+                "run",
+                "--dataset",
+                "synthetic",
+                "--method",
+                "prefix",
+                "--exact-prefilter",
+                "--log-file",
+                str(log),
+            ]
+        )
+        == 0
+    )
     out = capsys.readouterr().out
     assert "method             prefix" in out and "exact duplicates" in out
     assert "verify:" in log.read_text()
     assert main(["generate", "--out", str(tmp_path / "g.tsv"), "--n-base", "8", "--seed", "1"]) == 0
-
 
 
 # ============================================================================
@@ -721,8 +751,12 @@ def test_main_run_with_config_options(tmp_path, capsys):
 
 
 def cli(*args, cwd):
-    return subprocess.run([sys.executable, os.path.join(PROJECT, "src", "main.py"), *args], cwd=cwd,
-                          capture_output=True, text=True)
+    return subprocess.run(
+        [sys.executable, os.path.join(PROJECT, "src", "main.py"), *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+    )
 
 
 def test_generate_and_run_exit_zero(tmp_path):
@@ -733,14 +767,29 @@ def test_generate_and_run_exit_zero(tmp_path):
     run = cli("run", "--corpus", str(corpus), "--memory", cwd=tmp_path)
     assert run.returncode == 0, run.stderr
     assert "verified pairs" in run.stdout and "peak memory" in run.stdout
-    assert "sign:" in run.stderr                       # stage log lines go to stderr
+    assert "sign:" in run.stderr  # stage log lines go to stderr
 
 
 def test_main_in_process(tmp_path, capsys):
     corpus = tmp_path / "c.tsv"
     assert main(["generate", "--out", str(corpus), "--n-base", "10"]) == 0
     assert len(load_tsv(str(corpus))) == len(generate_corpus(n_base=10))
-    assert main(["run", "--corpus", str(corpus), "--bands", "16", "--rows", "8", "--log-level", "WARNING"]) == 0
+    assert (
+        main(
+            [
+                "run",
+                "--corpus",
+                str(corpus),
+                "--bands",
+                "16",
+                "--rows",
+                "8",
+                "--log-level",
+                "WARNING",
+            ]
+        )
+        == 0
+    )
     assert "candidate pairs" in capsys.readouterr().out
 
 
@@ -764,8 +813,13 @@ def test_bench_quick_writes_csvs_and_figures(tmp_path):
     assert list(rows[0].keys()) == COLUMNS
     assert {r["method"] for r in rows} >= {"brute_force", "lsh_b32_r4", "lsh_b16_r8"}
     assert all(float(r["precision"]) == 1.0 for r in rows if r["precision"])
-    for name in ("s_curve.csv", "memory_per_document.csv", "s_curve.png", "runtime_scaling.png",
-                 "candidates_vs_recall.png"):
+    for name in (
+        "s_curve.csv",
+        "memory_per_document.csv",
+        "s_curve.png",
+        "runtime_scaling.png",
+        "candidates_vs_recall.png",
+    ):
         assert (tmp_path / name).exists()
 
 
@@ -782,15 +836,17 @@ def test_packages_are_the_capstones_own_not_the_course_src():
     src = os.path.join(PROJECT, "src")
     for module in (algorithms, data_structures, capstone_utils):
         assert os.path.abspath(module.__file__).startswith(src + os.sep), module.__file__
-    assert "src.utils" not in sys.modules                       # the course's top-level package is never imported
+    assert "src.utils" not in sys.modules  # the course's top-level package is never imported
 
 
 @pytest.mark.parametrize("method", METHODS)
 def test_same_seed_gives_an_identical_pipeline_result(method):
     docs = generate_corpus(n_base=50, seed=21)
     first = NearDupPipeline(method=method, seed=5, exact_prefilter=True).run(docs)
-    second = NearDupPipeline(method=method, seed=5, exact_prefilter=True).run(generate_corpus(n_base=50, seed=21))
-    assert first == second                                       # timings and memory are not compared
+    second = NearDupPipeline(method=method, seed=5, exact_prefilter=True).run(
+        generate_corpus(n_base=50, seed=21)
+    )
+    assert first == second  # timings and memory are not compared
     assert first.stage_seconds and first.pairs == second.pairs
 
 
@@ -816,14 +872,19 @@ def test_pipeline_reuses_precomputed_shingle_sets():
     with pytest.raises(ValueError):
         NearDupPipeline().run(docs, shingle_sets=[set()])
     with pytest.raises(ValueError):
-        NearDupPipeline(exact_prefilter=True).run(docs, shingle_sets=NearDupPipeline().shingle_all(docs))
+        NearDupPipeline(exact_prefilter=True).run(
+            docs, shingle_sets=NearDupPipeline().shingle_all(docs)
+        )
 
 
 def test_experiment_helpers():
     assert recall_precision({(0, 1), (2, 3)}, {(0, 1)}) == (1.0, 0.5)
     assert fit_slope([10], [1.0]) is None
     assert abs(fit_slope([1e3, 1e4, 1e5], [1.0, 10.0, 100.0]) - 1.0) < 1e-9
-    rows = [{"n": 1, "trial": 0, "seconds": 2.0, "pairs": 3}, {"n": 1, "trial": 1, "seconds": 4.0, "pairs": 4}]
+    rows = [
+        {"n": 1, "trial": 0, "seconds": 2.0, "pairs": 3},
+        {"n": 1, "trial": 1, "seconds": 4.0, "pairs": 4},
+    ]
     out = aggregate(rows, ["n"])[0]
     assert out["seconds_median"] == 3.0 and out["trials_agree"] is False
 
@@ -833,14 +894,22 @@ def test_quick_experiments_write_raw_and_processed_csvs(config, tmp_path):
     cfg["experiments"]["E1"]["sizes"] = [150, 300]
     elapsed = run_experiments(cfg, str(tmp_path), only=["E1", "E2", "E6"], quick=True)
     assert set(elapsed) == {"E1", "E2", "E6"}
-    for name in ("raw/E1.csv", "raw/E2.csv", "raw/E6.csv", "raw/environment.csv", "processed/E1.csv",
-                 "processed/E1_slopes.csv", "processed/E2_s_curve.csv", "processed/caps.csv"):
+    for name in (
+        "raw/E1.csv",
+        "raw/E2.csv",
+        "raw/E6.csv",
+        "raw/environment.csv",
+        "processed/E1.csv",
+        "processed/E1_slopes.csv",
+        "processed/E2_s_curve.csv",
+        "processed/caps.csv",
+    ):
         assert (tmp_path / name).is_file(), name
     import pandas as pd
 
     e1 = pd.read_csv(tmp_path / "processed" / "E1.csv")
     assert set(e1.method) == {"brute", "prefix", "lsh", "simhash"}
     assert (e1[e1.method == "brute"].prefix_equals_brute.astype(str) == "True").all()
-    assert (e1.precision.dropna() == 1.0).all()          # undefined (empty) when nothing was found
+    assert (e1.precision.dropna() == 1.0).all()  # undefined (empty) when nothing was found
     with pytest.raises(ValueError):
         run_experiments(cfg, str(tmp_path), only=["E9"])

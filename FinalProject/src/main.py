@@ -57,14 +57,22 @@ def _generate(args: argparse.Namespace) -> int:
     n_base = args.n_base if args.n_base is not None else syn["n_base"]
     dup_fraction = args.dup_fraction if args.dup_fraction is not None else syn["dup_fraction"]
     max_variants = args.max_variants if args.max_variants is not None else syn["max_variants"]
-    docs = generate_corpus(n_base=n_base, dup_fraction=dup_fraction, max_variants=max_variants,
-                           vocab_size=syn["vocab_size"], doc_len=tuple(syn["doc_len"]), seed=config["seed"])
+    docs = generate_corpus(
+        n_base=n_base,
+        dup_fraction=dup_fraction,
+        max_variants=max_variants,
+        vocab_size=syn["vocab_size"],
+        doc_len=tuple(syn["doc_len"]),
+        seed=config["seed"],
+    )
     out = args.out or project_path(config["data"]["synthetic_tsv"])
     folder = os.path.dirname(out)
     if folder:
         os.makedirs(folder, exist_ok=True)
     write_tsv(docs, out)
-    print(f"wrote {len(docs)} synthetic documents to {out} (n_base={n_base}, seed={config['seed']})")
+    print(
+        f"wrote {len(docs)} synthetic documents to {out} (n_base={n_base}, seed={config['seed']})"
+    )
     return 0
 
 
@@ -79,8 +87,14 @@ def _attach_log_file(logger: logging.Logger, path: str) -> None:
 
 def _pipeline_options(args: argparse.Namespace, config: Config) -> Dict[str, Any]:
     kwargs = pipeline_kwargs(config)
-    overrides = {"method": args.method, "k": args.k, "threshold": args.threshold, "bands": args.bands,
-                 "rows": args.rows, "max_bucket": args.max_bucket}
+    overrides = {
+        "method": args.method,
+        "k": args.k,
+        "threshold": args.threshold,
+        "bands": args.bands,
+        "rows": args.rows,
+        "max_bucket": args.max_bucket,
+    }
     kwargs.update({key: value for key, value in overrides.items() if value is not None})
     if args.exact_prefilter:
         kwargs["exact_prefilter"] = True
@@ -106,7 +120,9 @@ def _run(args: argparse.Namespace) -> int:
     print(f"dataset            {name}")
     print(f"method             {result.method}")
     print(f"documents          {n}")
-    print(f"candidate pairs    {result.num_candidates} (reduction ratio {reduction_ratio(result.num_candidates, n):.4f})")
+    print(
+        f"candidate pairs    {result.num_candidates} (reduction ratio {reduction_ratio(result.num_candidates, n):.4f})"
+    )
     print(f"verified pairs     {len(result.pairs)} with J >= {kwargs['threshold']}")
     print(f"clusters           {len(result.clusters)}")
     if "exact_duplicates" in result.stats:
@@ -152,18 +168,26 @@ def _report(args: argparse.Namespace) -> int:
 def _early_bench(args: argparse.Namespace) -> int:
     from utils.early_benchmark import run_benchmark  # imported here: matplotlib is only needed here
 
-    run_benchmark(out_csv=args.out, seed=args.seed if args.seed is not None else 42, quick=args.quick)
+    run_benchmark(
+        out_csv=args.out, seed=args.seed if args.seed is not None else 42, quick=args.quick
+    )
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser with every subcommand."""
-    parser = argparse.ArgumentParser(prog="python src/main.py",
-                                     description="Near-duplicate detection with MinHash, LSH and exact verification.")
+    parser = argparse.ArgumentParser(
+        prog="python src/main.py",
+        description="Near-duplicate detection with MinHash, LSH and exact verification.",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     def with_config(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
-        p.add_argument("--config", default=DEFAULT_CONFIG, help="YAML configuration (default: configs/default.yaml)")
+        p.add_argument(
+            "--config",
+            default=DEFAULT_CONFIG,
+            help="YAML configuration (default: configs/default.yaml)",
+        )
         p.add_argument("--seed", type=int, default=None, help="override the configured seed")
         return p
 
@@ -175,7 +199,9 @@ def build_parser() -> argparse.ArgumentParser:
     g.set_defaults(func=_generate)
 
     r = with_config(sub.add_parser("run", help="find near-duplicate pairs and clusters"))
-    r.add_argument("--dataset", choices=["synthetic", "tsv", "newsgroups"], default=None, help=DATASETS_HELP)
+    r.add_argument(
+        "--dataset", choices=["synthetic", "tsv", "newsgroups"], default=None, help=DATASETS_HELP
+    )
     r.add_argument("--corpus", default=None, help="a TSV corpus (implies --dataset tsv)")
     r.add_argument("--method", choices=list(METHODS), default=None)
     r.add_argument("--bands", type=int, default=None)
@@ -183,24 +209,47 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--threshold", type=float, default=None)
     r.add_argument("--k", type=int, default=None, help="shingle length")
     r.add_argument("--max-bucket", type=int, default=None, help="LSH bucket cap")
-    r.add_argument("--exact-prefilter", action="store_true", help="remove exact duplicates first (Bloom filter)")
+    r.add_argument(
+        "--exact-prefilter",
+        action="store_true",
+        help="remove exact duplicates first (Bloom filter)",
+    )
     r.add_argument("--memory", action="store_true", help="also report the tracemalloc peak")
-    r.add_argument("--log-level", default="INFO", type=str.upper, choices=["DEBUG", "INFO", "WARNING", "ERROR"])
-    r.add_argument("--log-file", nargs="?", const="results/raw/run.log", default=None,
-                   help="also write the log to this file (default results/raw/run.log, git-ignored)")
+    r.add_argument(
+        "--log-level", default="INFO", type=str.upper, choices=["DEBUG", "INFO", "WARNING", "ERROR"]
+    )
+    r.add_argument(
+        "--log-file",
+        nargs="?",
+        const="results/raw/run.log",
+        default=None,
+        help="also write the log to this file (default results/raw/run.log, git-ignored)",
+    )
     r.set_defaults(func=_run)
 
-    e = with_config(sub.add_parser("experiments", help="run experiments E1-E6 and write raw and processed CSVs"))
+    e = with_config(
+        sub.add_parser("experiments", help="run experiments E1-E6 and write raw and processed CSVs")
+    )
     e.add_argument("--only", default=None, help="comma-separated experiment ids, for example E1,E2")
-    e.add_argument("--quick", action="store_true", help="shrink every size (smoke test; writes to results/quick)")
-    e.add_argument("--log-level", default="INFO", type=str.upper, choices=["DEBUG", "INFO", "WARNING", "ERROR"])
+    e.add_argument(
+        "--quick",
+        action="store_true",
+        help="shrink every size (smoke test; writes to results/quick)",
+    )
+    e.add_argument(
+        "--log-level", default="INFO", type=str.upper, choices=["DEBUG", "INFO", "WARNING", "ERROR"]
+    )
     e.set_defaults(func=_experiments)
 
-    rp = with_config(sub.add_parser("report", help="rebuild charts, tables and results/summary.md from results/"))
+    rp = with_config(
+        sub.add_parser("report", help="rebuild charts, tables and results/summary.md from results/")
+    )
     rp.set_defaults(func=_report)
 
     b = sub.add_parser("early-bench", help="re-run the Week 14 early benchmark (CSV and figures)")
-    b.add_argument("--out", default=os.path.join(PROJECT, "results", "week14_snapshot", "early_benchmark.csv"))
+    b.add_argument(
+        "--out", default=os.path.join(PROJECT, "results", "week14_snapshot", "early_benchmark.csv")
+    )
     b.add_argument("--seed", type=int, default=None)
     b.add_argument("--quick", action="store_true", help="tiny sizes, for a smoke test")
     b.set_defaults(func=_early_bench)

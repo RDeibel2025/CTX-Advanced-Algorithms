@@ -37,8 +37,12 @@ TEMPLATE = os.path.join(PROJECT, "docs", "final_report_draft.src.md")
 SOURCE = os.path.join(PROJECT, "docs", "final_report_draft.md")
 STAGED = os.path.join(PROJECT, "docs", ".final_report_draft_staged.md")
 OUT_PDF = os.path.join(PROJECT, "docs", "final_report_draft.pdf")
-SUBMISSION = os.path.join(REPO_ROOT, "submissions", "week-15-final-project-development",
-                          "Deibel_CSC5300_Week15_Final_Report_Draft.pdf")
+SUBMISSION = os.path.join(
+    REPO_ROOT,
+    "submissions",
+    "week-15-final-project-development",
+    "Deibel_CSC5300_Week15_Final_Report_Draft.pdf",
+)
 MD_TO_PDF = os.path.join(REPO_ROOT, "tools", "md_to_pdf.py")
 URL = "https://github.com/RDeibel2025/CTX-Advanced-Algorithms/tree/main/FinalProject"
 TITLE = "Deibel - CSC 5300 Final Report Draft (Week 15) - Near-Duplicate Detection"
@@ -54,14 +58,16 @@ BANNER = (
     '<div class="url-banner"><strong>Project folder (source, tests, data, notebook, results):</strong><br>'
     f"{URL}</div>"
 )
-STYLE = ("<style>body { font-size: 10.2pt; } img { max-height: 2.9in; } "
-         "img[alt=\"Pipeline architecture\"] { max-height: 4.4in; } "
-         ".fig2 { display: flex; gap: 6px; align-items: center; margin: .5em 0; page-break-inside: avoid; } "
-         ".fig2 img { width: 49.6%; max-height: none; margin: 0; } "
-         "table { font-size: 8.2pt; } "
-         ".status-box { border: 1px solid #2e7d32; background: #f1f8f1; padding: 6px 10px; margin: 8px 0 12px 0; "
-         "font-size: 9.6pt; } "
-         "p, li { orphans: 3; widows: 3; } p:has(+ ul) { break-after: avoid; }</style>")
+STYLE = (
+    "<style>body { font-size: 10.2pt; } img { max-height: 2.9in; } "
+    'img[alt="Pipeline architecture"] { max-height: 4.4in; } '
+    ".fig2 { display: flex; gap: 6px; align-items: center; margin: .5em 0; page-break-inside: avoid; } "
+    ".fig2 img { width: 49.6%; max-height: none; margin: 0; } "
+    "table { font-size: 8.2pt; } "
+    ".status-box { border: 1px solid #2e7d32; background: #f1f8f1; padding: 6px 10px; margin: 8px 0 12px 0; "
+    "font-size: 9.6pt; } "
+    "p, li { orphans: 3; widows: 3; } p:has(+ ul) { break-after: avoid; }</style>"
+)
 
 
 def _num(x: Any) -> float:
@@ -96,6 +102,7 @@ def fill(text: str, facts: Dict[str, Any]) -> str:
         >>> fill("{{a|int}} pairs, recall {{b|ratio}}", {"a": 1234.0, "b": 0.5})
         '1,234 pairs, recall 0.5000'
     """
+
     def replace(match: re.Match) -> str:
         key, fmt = match.group(1), match.group(2) or "sig"
         if key not in facts:
@@ -110,7 +117,11 @@ def fill(text: str, facts: Dict[str, Any]) -> str:
 #: Statements the text makes in words ("exactly the same pair set", "found every true pair", ...). The build
 #: stops if a re-run of the experiments makes one of them false, so the wording never outlives the data.
 CLAIMS = [
-    ("E1_prefix_equals_brute_all", lambda v: v is True, "prefix filter == brute force at every brute-force size"),
+    (
+        "E1_prefix_equals_brute_all",
+        lambda v: v is True,
+        "prefix filter == brute force at every brute-force size",
+    ),
     ("E1_lsh_recall_min", lambda v: v == 1.0, "LSH recall 1.0 at every E1 size"),
     ("E1_lsh_precision_min", lambda v: v == 1.0, "LSH precision 1.0 at every E1 size"),
     ("E1_trials_agree", lambda v: v is True, "counts identical in every trial"),
@@ -169,7 +180,11 @@ def main() -> int:
     with open(STAGED, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines))
     try:
-        subprocess.run([sys.executable, MD_TO_PDF, STAGED, OUT_PDF, "--title", TITLE], check=True, cwd=REPO_ROOT)
+        subprocess.run(
+            [sys.executable, MD_TO_PDF, STAGED, OUT_PDF, "--title", TITLE],
+            check=True,
+            cwd=REPO_ROOT,
+        )
     finally:
         if os.path.exists(STAGED):
             os.remove(STAGED)

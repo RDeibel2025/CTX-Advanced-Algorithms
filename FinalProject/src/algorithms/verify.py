@@ -31,7 +31,9 @@ def jaccard(a: Set[int], b: Set[int]) -> float:
     return inter / (len(a) + len(b) - inter)
 
 
-def verify_pairs(pairs: Iterable[Tuple[int, int]], shingle_sets: Sequence[Set[int]], threshold: float) -> List[Pair]:
+def verify_pairs(
+    pairs: Iterable[Tuple[int, int]], shingle_sets: Sequence[Set[int]], threshold: float
+) -> List[Pair]:
     """Keep the candidate pairs whose exact Jaccard similarity is at least ``threshold``.
 
     Args:

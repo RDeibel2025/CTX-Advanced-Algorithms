@@ -21,6 +21,7 @@ Repository: <https://github.com/RDeibel2025/CTX-Advanced-Algorithms>
 | 12 | Fast Transforms | [`analysis/week12_report.md`](analysis/week12_report.md) |
 | 13 | Advanced Data Structures | [`analysis/week13_report.md`](analysis/week13_report.md) |
 | 14 | Final Project: Capstone Launch | [`FinalProject/`](FinalProject/) · [`FinalProject/docs/proposal.pdf`](FinalProject/docs/proposal.pdf) |
+| 15 | Final Project: Development | [`FinalProject/`](FinalProject/) · [`FinalProject/docs/final_report_draft.pdf`](FinalProject/docs/final_report_draft.pdf) · [`FinalProject/slides/draft_presentation.pptx`](FinalProject/slides/draft_presentation.pptx) |
 
 ---
 

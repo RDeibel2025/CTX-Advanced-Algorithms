@@ -20,10 +20,14 @@ import pandas as pd  # noqa: E402
 from algorithms.lsh import collision_probability, threshold  # noqa: E402
 
 DPI = 150
-plt.rcParams.update({"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11, "legend.fontsize": 10})
+plt.rcParams.update(
+    {"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11, "legend.fontsize": 10}
+)
 
 STYLE = {
-    "brute_force": dict(color="#555555", marker="s", linestyle="--", label="brute force (all pairs)"),
+    "brute_force": dict(
+        color="#555555", marker="s", linestyle="--", label="brute force (all pairs)"
+    ),
     "lsh_b32_r4": dict(color="#1f77b4", marker="o", linestyle="-", label="LSH b = 32, r = 4"),
     "lsh_b16_r8": dict(color="#d62728", marker="^", linestyle="-.", label="LSH b = 16, r = 8"),
 }
@@ -62,13 +66,24 @@ def candidates_vs_recall(bench: pd.DataFrame, path: str) -> None:
     g = g.sort_values("bands", ascending=False)
     fig, ax = plt.subplots(figsize=(7, 4.5))
     ax.plot(g.candidates, g.recall, color="#1f77b4", marker="o", markersize=8, linewidth=1.5)
-    offsets = {64: (6, 10, "left"), 32: (-10, 12, "right"), 16: (10, -40, "left"), 8: (12, -26, "left")}
+    offsets = {
+        64: (6, 10, "left"),
+        32: (-10, 12, "right"),
+        16: (10, -40, "left"),
+        8: (12, -26, "left"),
+    }
     for _, row in g.iterrows():
         b, r = int(row.method.split("_")[1][1:]), int(row.method.split("_")[2][1:])
         dx, dy, ha = offsets.get(b, (8, 8, "left"))
-        ax.annotate(f"b = {b}, r = {r}\nthreshold {threshold(b, r):.3f}", (row.candidates, row.recall),
-                    textcoords="offset points", xytext=(dx, dy), ha=ha, fontsize=9,
-                    arrowprops=dict(arrowstyle="-", lw=0.6, color="0.4", shrinkA=2, shrinkB=5))
+        ax.annotate(
+            f"b = {b}, r = {r}\nthreshold {threshold(b, r):.3f}",
+            (row.candidates, row.recall),
+            textcoords="offset points",
+            xytext=(dx, dy),
+            ha=ha,
+            fontsize=9,
+            arrowprops=dict(arrowstyle="-", lw=0.6, color="0.4", shrinkA=2, shrinkB=5),
+        )
     ax.set_xscale("log")
     ax.set_xlabel("Candidate pairs verified exactly (log scale)")
     ax.set_ylabel("Recall of pairs with J >= 0.7 (vs brute force)")
@@ -76,7 +91,7 @@ def candidates_vs_recall(bench: pd.DataFrame, path: str) -> None:
     ax.set_ylim(-0.05, 1.22)
     ax.grid(True, which="both", alpha=0.3)
     positive = g.candidates[g.candidates > 0]
-    if len(positive):                                   # a setting with 0 candidates cannot sit on a log axis
+    if len(positive):  # a setting with 0 candidates cannot sit on a log axis
         ax.set_xlim(positive.min() / 3, positive.max() * 6)
     fig.tight_layout()
     fig.savefig(path, dpi=DPI)
@@ -88,11 +103,25 @@ def s_curve(srows: pd.DataFrame, path: str) -> None:
     fig, ax = plt.subplots(figsize=(7, 4.5))
     s = np.linspace(0, 1, 401)
     for (bands, rows), color, marker in (((32, 4), "#1f77b4", "o"), ((16, 8), "#d62728", "^")):
-        ax.plot(s, [collision_probability(v, bands, rows) for v in s], color=color, linewidth=1.5,
-                label=f"formula 1 - (1 - s^{rows})^{bands}")
+        ax.plot(
+            s,
+            [collision_probability(v, bands, rows) for v in s],
+            color=color,
+            linewidth=1.5,
+            label=f"formula 1 - (1 - s^{rows})^{bands}",
+        )
         g = srows[(srows.bands == bands) & (srows.rows == rows)]
-        ax.plot(g.true_j, g.empirical_rate, color=color, marker=marker, linestyle="none", markersize=8,
-                markerfacecolor="white", markeredgewidth=1.8, label=f"measured, b = {bands}, r = {rows}")
+        ax.plot(
+            g.true_j,
+            g.empirical_rate,
+            color=color,
+            marker=marker,
+            linestyle="none",
+            markersize=8,
+            markerfacecolor="white",
+            markeredgewidth=1.8,
+            label=f"measured, b = {bands}, r = {rows}",
+        )
     ax.axvline(0.7, color="#777777", linestyle=":", linewidth=1.2, label="threshold t = 0.7")
     ax.set_xlabel("Jaccard similarity of the pair")
     ax.set_ylabel("Fraction of pairs that share a bucket")
@@ -124,11 +153,25 @@ METHOD_STYLE = {
     "lsh": dict(color="#1f77b4", marker="o", linestyle="-", label="MinHash-LSH (32, 4)"),
     "simhash": dict(color="#ff7f0e", marker="^", linestyle="-", label="SimHash (k = 3 bits)"),
 }
-STAGE_COLORS = {"shingle_s": "#9e9e9e", "sign_s": "#1f77b4", "index_s": "#ff7f0e", "verify_s": "#2ca02c",
-                "cluster_s": "#9467bd"}
-STAGE_LABELS = {"shingle_s": "shingle", "sign_s": "sign", "index_s": "index / candidates",
-                "verify_s": "verify", "cluster_s": "cluster"}
-VARIANT_LABELS = {"lsh": "MinHash-LSH", "simhash_k3": "SimHash k = 3", "simhash_k6": "SimHash k = 6"}
+STAGE_COLORS = {
+    "shingle_s": "#9e9e9e",
+    "sign_s": "#1f77b4",
+    "index_s": "#ff7f0e",
+    "verify_s": "#2ca02c",
+    "cluster_s": "#9467bd",
+}
+STAGE_LABELS = {
+    "shingle_s": "shingle",
+    "sign_s": "sign",
+    "index_s": "index / candidates",
+    "verify_s": "verify",
+    "cluster_s": "cluster",
+}
+VARIANT_LABELS = {
+    "lsh": "MinHash-LSH",
+    "simhash_k3": "SimHash k = 3",
+    "simhash_k6": "SimHash k = 6",
+}
 
 
 def _save(fig: "plt.Figure", path: str) -> str:
@@ -153,14 +196,30 @@ def e1_runtime(e1: pd.DataFrame, slopes: pd.DataFrame, caps: pd.DataFrame, path:
         if g.empty:
             continue
         slope = slopes.loc[slopes.method == method, "slope"]
-        label = style["label"] + (f", slope {slope.iloc[0]:.2f}" if len(slope) and pd.notna(slope.iloc[0]) else "")
+        label = style["label"] + (
+            f", slope {slope.iloc[0]:.2f}" if len(slope) and pd.notna(slope.iloc[0]) else ""
+        )
         yerr = [g.seconds_median - g.seconds_min, g.seconds_max - g.seconds_median]
-        ax.errorbar(g.n, g.seconds_median, yerr=yerr, markersize=6, linewidth=1.8, capsize=3,
-                    **{**style, "label": label})
+        ax.errorbar(
+            g.n,
+            g.seconds_median,
+            yerr=yerr,
+            markersize=6,
+            linewidth=1.8,
+            capsize=3,
+            **{**style, "label": label},
+        )
     cap = caps[(caps.experiment == "E1") & (caps.kind != "none")] if len(caps) else caps
     for _, row in cap.iterrows():
-        ax.annotate(f"{row.setting} capped at n = {int(row.n):,}\n({row.kind} {row.seconds:.0f} s > {row.cap_seconds:.0f} s)",
-                    xy=(0.98, 0.04), xycoords="axes fraction", ha="right", va="bottom", fontsize=8.5, color="#555555")
+        ax.annotate(
+            f"{row.setting} capped at n = {int(row.n):,}\n({row.kind} {row.seconds:.0f} s > {row.cap_seconds:.0f} s)",
+            xy=(0.98, 0.04),
+            xycoords="axes fraction",
+            ha="right",
+            va="bottom",
+            fontsize=8.5,
+            color="#555555",
+        )
     _log_n_axis(ax, sorted(e1.n.unique()))
     ax.set_yscale("log")
     ax.set_xlabel("Documents n (log scale)")
@@ -197,8 +256,13 @@ def e1_stages(e1: pd.DataFrame, path: str) -> str:
     left = np.zeros(len(methods))
     for col, color in STAGE_COLORS.items():
         values = np.array([g.loc[m, f"{col}_median"] for m in methods])
-        ax.barh([METHOD_STYLE[m]["label"] for m in methods], values, left=left, color=color,
-                label=STAGE_LABELS[col])
+        ax.barh(
+            [METHOD_STYLE[m]["label"] for m in methods],
+            values,
+            left=left,
+            color=color,
+            label=STAGE_LABELS[col],
+        )
         left += values
     for i, total in enumerate(left):
         ax.text(total, i, f" {total:.1f} s", va="center", fontsize=9)
@@ -220,10 +284,21 @@ def e2_candidates_recall(e2: pd.DataFrame, path: str) -> str:
     offsets = {64: (10, -30, "left"), 32: (-14, 6, "right"), 16: (10, -30, "left")}
     for _, row in g.iterrows():
         dx, dy, ha = offsets.get(int(row.bands), (8, 8, "left"))
-        ax.annotate(f"b = {int(row.bands)}, r = {int(row.rows)}\nthreshold {row.threshold_estimate:.2f}",
-                    (row.candidates, row.recall), textcoords="offset points", xytext=(dx, dy), ha=ha, fontsize=8.5)
-    ax.axvline(true_pairs, color="#2ca02c", linestyle=":", linewidth=1.4,
-               label=f"true pairs ({true_pairs:,}): the least work for recall 1.0")
+        ax.annotate(
+            f"b = {int(row.bands)}, r = {int(row.rows)}\nthreshold {row.threshold_estimate:.2f}",
+            (row.candidates, row.recall),
+            textcoords="offset points",
+            xytext=(dx, dy),
+            ha=ha,
+            fontsize=8.5,
+        )
+    ax.axvline(
+        true_pairs,
+        color="#2ca02c",
+        linestyle=":",
+        linewidth=1.4,
+        label=f"true pairs ({true_pairs:,}): the least work for recall 1.0",
+    )
     ax.set_xscale("log")
     ax.set_xlabel("Candidate pairs verified exactly (log scale)")
     ax.set_ylabel("Recall of pairs with J >= 0.7")
@@ -242,16 +317,33 @@ def e2_s_curves(curve: pd.DataFrame, min_pairs: int, path: str) -> str:
     s = np.linspace(0, 1, 401)
     for (key, g), color in zip(curve.groupby(["bands", "rows"], sort=False), colors):
         b, r = key
-        ax.plot(s, [collision_probability(v, int(b), int(r)) for v in s], color=color, linewidth=1.3, alpha=0.8)
+        ax.plot(
+            s,
+            [collision_probability(v, int(b), int(r)) for v in s],
+            color=color,
+            linewidth=1.3,
+            alpha=0.8,
+        )
         g = g[g.pairs_in_bin >= min_pairs]
         x = g.mean_j if "mean_j" in g else (g.j_low + g.j_high) / 2
-        ax.plot(x, g.empirical, color=color, marker="o", linestyle="none", markersize=6,
-                markerfacecolor="white", markeredgewidth=1.6, label=f"b = {int(b)}, r = {int(r)}")
+        ax.plot(
+            x,
+            g.empirical,
+            color=color,
+            marker="o",
+            linestyle="none",
+            markersize=6,
+            markerfacecolor="white",
+            markeredgewidth=1.6,
+            label=f"b = {int(b)}, r = {int(r)}",
+        )
     ax.axvline(0.7, color="#777777", linestyle=":", linewidth=1.2)
     ax.set_xlabel("Jaccard similarity (mean of the pairs in each 0.05-wide bin)")
     ax.set_ylabel("Share of pairs that became candidates")
-    ax.set_title(f"E2: measured share (points, bins with >= {min_pairs} pairs) vs 1 - (1 - s^r)^b (lines)",
-                 fontsize=11)
+    ax.set_title(
+        f"E2: measured share (points, bins with >= {min_pairs} pairs) vs 1 - (1 - s^r)^b (lines)",
+        fontsize=11,
+    )
     ax.set_xlim(0, 1)
     ax.set_ylim(-0.03, 1.03)
     ax.grid(True, alpha=0.3)
@@ -267,11 +359,19 @@ def e3_shingles(e3: pd.DataFrame, path: str) -> str:
         g = e3[e3.n == n].sort_values(["mode", "k"], ascending=[False, True])
         labels = [f"{m} k = {int(k)}" for m, k in zip(g["mode"], g.k)]
         x = np.arange(len(g))
-        ax.bar(x - 0.2, g.true_pairs, width=0.4, color="#2ca02c", label="exact pairs (prefix filter)")
+        ax.bar(
+            x - 0.2, g.true_pairs, width=0.4, color="#2ca02c", label="exact pairs (prefix filter)"
+        )
         ax.bar(x + 0.2, g.pairs, width=0.4, color="#1f77b4", label="found by MinHash-LSH")
         for xi, (p, rec) in enumerate(zip(g.pairs, g.recall)):
-            ax.text(xi + 0.2, p, f"recall\n{rec:.3f}" if pd.notna(rec) else "n/a", ha="center", va="bottom",
-                    fontsize=8)
+            ax.text(
+                xi + 0.2,
+                p,
+                f"recall\n{rec:.3f}" if pd.notna(rec) else "n/a",
+                ha="center",
+                va="bottom",
+                fontsize=8,
+            )
         ax.set_xticks(x)
         ax.set_xticklabels(labels, fontsize=9)
         ax.set_ylabel("Pairs with J >= 0.7")
@@ -286,18 +386,35 @@ def e3_shingles(e3: pd.DataFrame, path: str) -> str:
 def e4_quality(e4: pd.DataFrame, path: str) -> str:
     """E4: recall and candidate precision of MinHash-LSH and SimHash, one panel per dataset."""
     datasets = list(dict.fromkeys(e4.dataset))
-    fig, axes = plt.subplots(1, len(datasets), figsize=(4.4 * len(datasets) + 0.6, 4.4), squeeze=False)
+    fig, axes = plt.subplots(
+        1, len(datasets), figsize=(4.4 * len(datasets) + 0.6, 4.4), squeeze=False
+    )
     for ax, name in zip(axes[0], datasets):
         g = e4[e4.dataset == name]
         x = np.arange(len(g))
         ax.bar(x - 0.2, g.recall.fillna(0), width=0.4, color="#1f77b4", label="recall")
-        ax.bar(x + 0.2, g.candidate_precision.fillna(0), width=0.4, color="#ff7f0e",
-               label="candidate precision")
+        ax.bar(
+            x + 0.2,
+            g.candidate_precision.fillna(0),
+            width=0.4,
+            color="#ff7f0e",
+            label="candidate precision",
+        )
         for xi, (rec, cp) in enumerate(zip(g.recall, g.candidate_precision)):
-            ax.text(xi - 0.2, (rec if pd.notna(rec) else 0) + 0.02, f"{rec:.3f}" if pd.notna(rec) else "n/a",
-                    ha="center", fontsize=8)
-            ax.text(xi + 0.2, (cp if pd.notna(cp) else 0) + 0.02, f"{cp:.3f}" if pd.notna(cp) else "n/a",
-                    ha="center", fontsize=8)
+            ax.text(
+                xi - 0.2,
+                (rec if pd.notna(rec) else 0) + 0.02,
+                f"{rec:.3f}" if pd.notna(rec) else "n/a",
+                ha="center",
+                fontsize=8,
+            )
+            ax.text(
+                xi + 0.2,
+                (cp if pd.notna(cp) else 0) + 0.02,
+                f"{cp:.3f}" if pd.notna(cp) else "n/a",
+                ha="center",
+                fontsize=8,
+            )
         ax.set_xticks(x)
         ax.set_xticklabels([VARIANT_LABELS.get(m, m) for m in g.method], fontsize=9)
         ax.set_ylim(0, 1.15)
@@ -305,15 +422,19 @@ def e4_quality(e4: pd.DataFrame, path: str) -> str:
         ax.set_title(f"{name} (n = {int(g.n.iloc[0]):,}, {int(g.true_pairs.iloc[0]):,} true pairs)")
         ax.grid(True, axis="y", alpha=0.3)
     axes[0][0].legend(loc="upper right", fontsize=8.5)
-    fig.suptitle("E4: MinHash-LSH vs SimHash on pairs with J >= 0.7 (final precision is 1.0 for both)",
-                 fontsize=11.5)
+    fig.suptitle(
+        "E4: MinHash-LSH vs SimHash on pairs with J >= 0.7 (final precision is 1.0 for both)",
+        fontsize=11.5,
+    )
     return _save(fig, path)
 
 
 def e4_time(e4: pd.DataFrame, path: str) -> str:
     """E4: median seconds per method and dataset, split by stage."""
     datasets = list(dict.fromkeys(e4.dataset))
-    fig, axes = plt.subplots(1, len(datasets), figsize=(4.4 * len(datasets) + 0.6, 4.2), squeeze=False)
+    fig, axes = plt.subplots(
+        1, len(datasets), figsize=(4.4 * len(datasets) + 0.6, 4.2), squeeze=False
+    )
     for ax, name in zip(axes[0], datasets):
         g = e4[e4.dataset == name]
         x = np.arange(len(g))
@@ -338,11 +459,19 @@ def e4_time(e4: pd.DataFrame, path: str) -> str:
 def e5_clusters(clusters: pd.DataFrame, path: str) -> str:
     """E5: number of clusters of each size on 20 Newsgroups, LSH against the exact join."""
     fig, ax = plt.subplots(figsize=(7.5, 4.4))
-    shown = [("lsh", "#1f77b4", "MinHash-LSH, no cap"), ("exact (prefix filter)", "#2ca02c", "exact join")]
+    shown = [
+        ("lsh", "#1f77b4", "MinHash-LSH, no cap"),
+        ("exact (prefix filter)", "#2ca02c", "exact join"),
+    ]
     sizes = sorted(clusters.cluster_size.unique())
     x = np.arange(len(sizes))
     for offset, (method, color, label) in zip((-0.2, 0.2), shown):
-        g = clusters[clusters.method == method].set_index("cluster_size").reindex(sizes).clusters.fillna(0)
+        g = (
+            clusters[clusters.method == method]
+            .set_index("cluster_size")
+            .reindex(sizes)
+            .clusters.fillna(0)
+        )
         ax.bar(x + offset, g.to_numpy(), width=0.4, color=color, label=label)
     ax.set_xticks(x)
     ax.set_xticklabels([str(int(s)) for s in sizes])
@@ -359,14 +488,18 @@ def e5_buckets(buckets: pd.DataFrame, cap: int, e5: pd.DataFrame, path: str) -> 
     """E5: LSH bucket-size distribution (log-log) with the max_bucket cap marked."""
     g = buckets[buckets.method == "lsh"]
     fig, ax = plt.subplots(figsize=(7.5, 4.6))
-    ax.scatter(g.bucket_size, g.buckets, s=18, color="#1f77b4", label="buckets of this size (32 bands)")
+    ax.scatter(
+        g.bucket_size, g.buckets, s=18, color="#1f77b4", label="buckets of this size (32 bands)"
+    )
     ax.axvline(cap, color="#d62728", linestyle="--", linewidth=1.4, label=f"max_bucket = {cap}")
     over = g[g.bucket_size > cap]
     capped = e5[e5.method == f"lsh_max_bucket_{cap}"]
     if len(capped):
         row = capped.iloc[0]
-        text = (f"{int(over.buckets.sum()):,} buckets over the cap\n"
-                f"{int(row.skipped_pairs):,} pairs skipped, recall {row.recall:.4f}")
+        text = (
+            f"{int(over.buckets.sum()):,} buckets over the cap\n"
+            f"{int(row.skipped_pairs):,} pairs skipped, recall {row.recall:.4f}"
+        )
         ax.text(0.97, 0.75, text, transform=ax.transAxes, ha="right", fontsize=9, color="#d62728")
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -389,9 +522,21 @@ def e6_memory(e6: pd.DataFrame, path: str) -> str:
     for i, (n, color) in enumerate(zip(sizes, colors)):
         g = e6[e6.n == n].set_index("structure").reindex(structures)
         values = g.retained_kib_per_doc.to_numpy()
-        ax.bar(x + (i - (len(sizes) - 1) / 2) * width, values, width=width, color=color, label=f"n = {int(n):,}")
+        ax.bar(
+            x + (i - (len(sizes) - 1) / 2) * width,
+            values,
+            width=width,
+            color=color,
+            label=f"n = {int(n):,}",
+        )
         for xi, v in zip(x, values):
-            ax.text(xi + (i - (len(sizes) - 1) / 2) * width, v * 1.08, f"{v:.2f}", ha="center", fontsize=8)
+            ax.text(
+                xi + (i - (len(sizes) - 1) / 2) * width,
+                v * 1.08,
+                f"{v:.2f}",
+                ha="center",
+                fontsize=8,
+            )
     ax.set_xticks(x)
     ax.set_xticklabels([s.replace(" (", "\n(") for s in structures], fontsize=8.5)
     ax.set_yscale("log")
@@ -419,7 +564,9 @@ def draw_experiment_charts(processed: str, charts: str, config: dict) -> list:
     caps = read("caps")
     e1 = read("E1")
     if len(e1):
-        out.append(e1_runtime(e1, read("E1_slopes"), caps, os.path.join(charts, "e1_runtime_vs_n.png")))
+        out.append(
+            e1_runtime(e1, read("E1_slopes"), caps, os.path.join(charts, "e1_runtime_vs_n.png"))
+        )
         out.append(e1_throughput(e1, os.path.join(charts, "e1_throughput.png")))
         out.append(e1_stages(e1, os.path.join(charts, "e1_stage_breakdown.png")))
     e2 = read("E2")

@@ -64,10 +64,10 @@ def _mulmod(a: np.ndarray, x: np.ndarray) -> np.ndarray:
     """
     a1, a0 = a >> np.uint64(31), a & _MASK31
     x1, x0 = x >> np.uint64(31), x & _MASK31
-    high = (a1 * x1) << np.uint64(1)                 # a1 x1 2^62 = 2 a1 x1 (mod p), < 2^61
-    mid = a1 * x0 + a0 * x1                          # < 2^62
+    high = (a1 * x1) << np.uint64(1)  # a1 x1 2^62 = 2 a1 x1 (mod p), < 2^61
+    mid = a1 * x0 + a0 * x1  # < 2^62
     mid_red = (mid >> np.uint64(30)) + ((mid & _MASK30) << np.uint64(31))
-    low = a0 * x0                                    # < 2^62
+    low = a0 * x0  # < 2^62
     return _fold(_fold(high + mid_red) + low)
 
 
@@ -177,7 +177,9 @@ class MinHasher:
         return float(np.mean(sig_a == sig_b))
 
 
-def reference_signature(shingle_set: Iterable[int], a: Sequence[int], b: Sequence[int]) -> List[int]:
+def reference_signature(
+    shingle_set: Iterable[int], a: Sequence[int], b: Sequence[int]
+) -> List[int]:
     """Pure-Python MinHash with arbitrary-precision integers (the test reference).
 
     Examples:

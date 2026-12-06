@@ -68,8 +68,10 @@ def _need(section: Dict[str, Any], key: str, kind: Any, where: str) -> Any:
     if isinstance(value, bool) and bool not in kinds:
         raise ConfigError(f"{where}.{key} must be {kind}, got a boolean")
     if not isinstance(value, kinds):
-        raise ConfigError(f"{where}.{key} must be {' or '.join(k.__name__ for k in kinds)}, "
-                          f"got {type(value).__name__} {value!r}")
+        raise ConfigError(
+            f"{where}.{key} must be {' or '.join(k.__name__ for k in kinds)}, "
+            f"got {type(value).__name__} {value!r}"
+        )
     return value
 
 
@@ -92,7 +94,9 @@ def validate(config: Config) -> None:
     for key in ("synthetic_tsv", "cache_dir", "default_dataset"):
         _need(data, key, str, "data")
     if data["default_dataset"] not in DATASETS:
-        raise ConfigError(f"data.default_dataset must be one of {DATASETS}, got {data['default_dataset']!r}")
+        raise ConfigError(
+            f"data.default_dataset must be one of {DATASETS}, got {data['default_dataset']!r}"
+        )
     syn = config["synthetic"]
     for key in ("n_base", "max_variants", "vocab_size"):
         if _need(syn, key, int, "synthetic") < 1:
@@ -102,18 +106,24 @@ def validate(config: Config) -> None:
         raise ConfigError(f"synthetic.dup_fraction must be in [0, 1], got {frac}")
     lens = _need(syn, "doc_len", list, "synthetic")
     if len(lens) != 2 or not all(isinstance(v, int) for v in lens) or not 1 <= lens[0] <= lens[1]:
-        raise ConfigError(f"synthetic.doc_len must be [low, high] integers with 1 <= low <= high, got {lens}")
+        raise ConfigError(
+            f"synthetic.doc_len must be [low, high] integers with 1 <= low <= high, got {lens}"
+        )
     pipe = config["pipeline"]
     if _need(pipe, "method", str, "pipeline") not in METHODS:
         raise ConfigError(f"pipeline.method must be one of {METHODS}, got {pipe['method']!r}")
     if _need(pipe, "shingle_mode", str, "pipeline") not in ("word", "char"):
-        raise ConfigError(f"pipeline.shingle_mode must be 'word' or 'char', got {pipe['shingle_mode']!r}")
+        raise ConfigError(
+            f"pipeline.shingle_mode must be 'word' or 'char', got {pipe['shingle_mode']!r}"
+        )
     for key in ("k", "num_perm", "bands", "rows"):
         if _need(pipe, key, int, "pipeline") < 1:
             raise ConfigError(f"pipeline.{key} must be at least 1")
     if pipe["bands"] * pipe["rows"] != pipe["num_perm"]:
-        raise ConfigError(f"pipeline.bands * pipeline.rows must equal pipeline.num_perm: "
-                          f"{pipe['bands']} * {pipe['rows']} != {pipe['num_perm']}")
+        raise ConfigError(
+            f"pipeline.bands * pipeline.rows must equal pipeline.num_perm: "
+            f"{pipe['bands']} * {pipe['rows']} != {pipe['num_perm']}"
+        )
     t = _need(pipe, "threshold", (int, float), "pipeline")
     if not 0 <= t <= 1:
         raise ConfigError(f"pipeline.threshold must be in [0, 1], got {t}")
@@ -159,7 +169,9 @@ def detect_hardware() -> Dict[str, Any]:
     ram_bytes = None
     try:
         if sys.platform == "darwin":
-            out = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, check=True)
+            out = subprocess.run(
+                ["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, check=True
+            )
             ram_bytes = int(out.stdout.strip())
         elif os.path.exists("/proc/meminfo"):
             with open("/proc/meminfo", encoding="utf-8") as handle:
@@ -174,7 +186,7 @@ def detect_hardware() -> Dict[str, Any]:
         "machine": f"{platform.machine()} {platform.processor()}".strip(),
         "python": platform.python_version(),
         "cpu_count": os.cpu_count(),
-        "ram_gb": round(ram_bytes / 2 ** 30, 1) if ram_bytes else None,
+        "ram_gb": round(ram_bytes / 2**30, 1) if ram_bytes else None,
     }
 
 

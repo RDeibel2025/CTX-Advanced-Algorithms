@@ -1,33 +1,70 @@
 # Final Project: Near-Duplicate Document Detection
 
-**Finding Near-Duplicate Documents Without Comparing Every Pair: MinHash Signatures, LSH Banding and Exact Verification**
+**Finding Near-Duplicate Documents Without Comparing Every Pair: MinHash-LSH, Exact Joins and Verification**
 
 Robert Deibel · CSC 5300 Advanced Algorithms · Dr. Moody Amakobe · Concordia University Texas · Fall 2026
 
-Capstone launch (Week 14): the proposal, a working prototype, the experimental plan and the first measurements.
+Week 15 (final project development): the restructured system, two new baselines, the experiments E1-E6 on
+synthetic and real text, the final report draft and the draft slides.
 
 ## What the project is
 
-Given a corpus of documents, the project reports every pair whose word-shingle Jaccard similarity is at least a
+Given a corpus of documents, the system reports every pair whose word-shingle Jaccard similarity is at least a
 threshold t (default 0.7) and groups the pairs into duplicate clusters, without comparing all n(n-1)/2 pairs. Each
-document becomes a set of hashed 5-word shingles; a MinHash signature of 128 values compresses the set; LSH banding
-(b bands of r rows) puts signatures into buckets; only pairs that share a bucket are checked by exact Jaccard
-similarity; and union-find groups the verified pairs into clusters. A brute-force all-pairs baseline is the ground
-truth for recall.
+document becomes a set of hashed 5-word shingles. A candidate generator proposes pairs: MinHash signatures with LSH
+banding, SimHash fingerprints with pigeonhole block tables, the exact prefix-filter join, or brute force. Every
+candidate is checked with the exact Jaccard similarity, and union-find groups the verified pairs into clusters. An
+optional Bloom-filter stage removes exact copies first and adds them back to the output.
 
-The organizing idea: a cheap stage decides where an exact stage spends its time. MinHash and LSH may propose pairs
-that are not duplicates, because exact verification removes them, but they should rarely miss a real one, and the
-banding parameters (b, r) set that miss rate. The experiments measure verification work (candidates) against recall.
+The organizing idea: **a cheap stage decides where an exact stage spends its time.** The cheap stage may propose
+pairs that are not duplicates, because verification removes them, but every pair it fails to propose is lost. The
+experiments measure that trade (candidates verified against recall, E2), look for where it breaks on real text (E5),
+and compare it with an exact join that is sometimes cheap enough on its own (E1, E3, E5).
 
-The prototype is self-contained: it imports nothing from the course's top-level `src/`. It extends the Week 7 MinHash
-module (`src/randomized/minhash_similarity.py`) from one pair to a whole corpus and was written fresh for the project.
+## Folder tree
+
+```
+FinalProject/
+├── src/
+│   ├── algorithms/          shingling, minhash, lsh, prefix_filter, simhash, verify, pipeline
+│   ├── data_structures/     union_find, bucket_table (LSH buckets with a size cap), bloom_filter
+│   ├── utils/               config, datasets, ingest, synthetic, metrics, memory, logging_setup,
+│   │                        experiments (E1-E6), report, plotting, early_benchmark (Week 14)
+│   └── main.py              command-line entry point
+├── configs/default.yaml     every parameter: paths, seed, k, b, r, t, caps, trials, sizes, hardware
+├── data/                    synthetic sample corpus; data/cache/ holds 20 Newsgroups (git-ignored)
+├── tests/                   test_correctness.py, test_edge_cases.py, test_performance.py, conftest.py
+├── results/
+│   ├── raw/                 one CSV per experiment (every trial), environment.csv
+│   ├── processed/           medians, minima and maxima per setting; caps.csv
+│   ├── summary.md           environment, a paragraph and table per experiment, caps, failure cases
+│   └── week14_snapshot/     the Week 14 early benchmark, unchanged
+├── analysis/
+│   ├── experiments.ipynb    executed notebook: every table and chart
+│   ├── charts/              11 PNG charts (150 dpi)
+│   └── tables/              Markdown and CSV tables
+├── docs/
+│   ├── final_report_draft.md / .pdf   the Week 15 report draft (built from final_report_draft.src.md)
+│   ├── proposal.md / .pdf             the Week 14 proposal, unchanged
+│   ├── references.bib                 19 verified references
+│   ├── architecture.png               the Week 15 architecture (architecture_week14.png kept)
+│   └── make_architecture_diagram.py
+├── slides/
+│   ├── build_slides.py      python-pptx builder
+│   └── draft_presentation.pptx
+├── tools/                   report_facts.py, build_report_draft_pdf.py, build_notebook.py,
+│                            proposal_facts.py, build_proposal_pdf.py
+├── pyproject.toml           black and isort settings (line length 100)
+├── requirements.txt
+└── pytest.ini
+```
 
 ## Install
 
 From the repository root, with the course virtualenv (Python 3.12):
 
 ```bash
-python3.12 -m venv algorithms_course   # once, if it does not exist yet (see the root README Setup)
+python3.12 -m venv algorithms_course
 ```
 
 ```bash
@@ -38,107 +75,119 @@ source algorithms_course/bin/activate
 pip install -r FinalProject/requirements.txt
 ```
 
-Only NumPy, pandas, matplotlib and pytest are used by the code, plus nbformat, nbclient, nbconvert and ipykernel to
-execute the notebook, and Markdown with headless Google Chrome to rebuild the proposal PDF (through the
-repository's `tools/md_to_pdf.py`). Everything else is the Python standard library (`hashlib`, `logging`,
-`tracemalloc`).
+The code uses NumPy, pandas, matplotlib, PyYAML and scikit-learn (only to download 20 Newsgroups); the notebook needs
+nbformat, nbclient, nbconvert and ipykernel; the report PDF needs Markdown and headless Google Chrome (through the
+repository's `tools/md_to_pdf.py`); the slides need python-pptx; black and isort are for formatting.
 
-## Run
+## Usage
 
-All commands run from `FinalProject/` with `PYTHONPATH=src`:
+Run every command from `FinalProject/`. Each subcommand reads `configs/default.yaml`; `--config` selects another file
+and a flag overrides the configuration for one run.
 
 ```bash
 cd FinalProject
 ```
 
-```bash
-python src/main.py generate --out data/synthetic_corpus.tsv --n-base 400 --seed 42
-```
+**generate** writes a seeded synthetic corpus as TSV (the committed `data/synthetic_corpus.tsv`):
 
 ```bash
-python src/main.py run --corpus data/synthetic_corpus.tsv --bands 32 --rows 4 --threshold 0.7
+python src/main.py generate --config configs/default.yaml --n-base 400 --seed 42
+```
+
+**run** finds the near-duplicate pairs and clusters of one corpus and prints a summary:
+
+```bash
+python src/main.py run --config configs/default.yaml --dataset synthetic --method lsh
 ```
 
 ```bash
-python src/main.py bench --out results/early_benchmark.csv
+python src/main.py run --dataset newsgroups --method prefix --exact-prefilter --memory
 ```
 
-- `generate` writes a seeded synthetic corpus (the committed `data/synthetic_corpus.tsv`, 581 documents).
-- `run` prints the document count, candidate pairs, verified pairs, clusters and time, then the first 5 clusters.
-  Add `--memory` for the `tracemalloc` peak. Each pipeline stage logs one INFO line.
-- `bench` writes `results/early_benchmark.csv`, `results/s_curve.csv`, `results/memory_per_document.csv` and the three
-  figures in about a minute.
+Options: `--dataset synthetic|tsv|newsgroups`, `--corpus FILE.tsv`, `--method lsh|simhash|prefix|brute`, `--bands`,
+`--rows`, `--threshold`, `--k`, `--max-bucket`, `--exact-prefilter` (Bloom stage), `--memory` (tracemalloc peak),
+`--log-level`, `--log-file` (default `results/raw/run.log`, git-ignored).
 
-## Test
+**experiments** runs E1-E6 and writes `results/raw/*.csv` and `results/processed/*.csv`:
 
 ```bash
-cd FinalProject && pytest -q
+python src/main.py experiments --config configs/default.yaml
 ```
-
-`tests/conftest.py` puts `src` on the path, so no `PYTHONPATH` is needed for the tests. The suite runs in a few
-seconds. It checks the spec anchors (shingle counts, s-curve values to 6 decimals, the union-find example), the
-vectorized MinHash against a pure-Python big-integer reference, hashing determinism across processes, that pipeline
-pairs are a subset of brute force with identical J (precision 1.0) and recall at least 0.9, and that the CLI runs.
-
-## Notebook
-
-`analysis/experiments.ipynb` is the experimental plan: questions, datasets, metrics, hardware assumptions, the
-benchmark protocol, the early results with the three figures, the planned experiments E1-E6 and threats to validity.
-It is committed with its outputs. To re-run it from `FinalProject/`:
 
 ```bash
-jupyter nbconvert --to notebook --execute --inplace analysis/experiments.ipynb
+python src/main.py experiments --only E1,E2 --quick
 ```
 
-## Proposal
+`--quick` shrinks every size (a smoke test of about 10 seconds) and writes to the git-ignored `results/quick/`.
 
-- [`docs/proposal.pdf`](docs/proposal.pdf): the 11-page proposal (the main deliverable), with the architecture diagram
-  and the early-result figures embedded.
-- [`docs/proposal.md`](docs/proposal.md): its source. Rebuild the PDF with `python tools/build_proposal_pdf.py`, which
-  also redraws the diagram and fails unless the PDF has 8 to 12 pages.
-- [`docs/references.bib`](docs/references.bib): the 13 verified references, the same as the proposal's list.
-- `python tools/proposal_facts.py` prints every number the proposal quotes, from the result CSVs.
+**report** rebuilds the charts, the tables and `results/summary.md` from the processed CSVs, without re-running:
 
-## Folder tree
-
+```bash
+python src/main.py report --config configs/default.yaml
 ```
-FinalProject/
-├── src/neardup/             the prototype package
-│   ├── ingest.py            load the TSV corpus, normalize text
-│   ├── shingling.py         word k-shingles hashed to 64-bit ints (blake2b)
-│   ├── minhash.py           MinHasher: vectorized signatures, Jaccard estimate
-│   ├── lsh.py               LSHIndex: banding, buckets, candidate pairs, s-curve
-│   ├── verify.py            exact Jaccard, brute-force all-pairs baseline
-│   ├── clusters.py          UnionFind -> duplicate groups
-│   ├── pipeline.py          NearDupPipeline: shingle -> sign -> index -> verify -> cluster
-│   ├── synthetic.py         seeded corpus generator with planted near-duplicates
-│   ├── metrics.py           precision, recall, F1, reduction ratio
-│   ├── logging_setup.py     get_logger
-│   ├── bench.py, figures.py the early benchmark and its figures
-│   └── cli.py               python -m neardup.cli generate | run | bench
-├── data/
-│   ├── synthetic_corpus.tsv synthetic sample corpus (seed 42, under 1 MB)
-│   └── README.md            how it was generated; the planned real datasets
-├── docs/
-│   ├── proposal.pdf         the proposal (8-12 pages)
-│   ├── proposal.md          its source
-│   ├── references.bib       BibTeX references
-│   ├── architecture.png     the architecture diagram
-│   └── make_architecture_diagram.py
-├── analysis/
-│   └── experiments.ipynb    the experimental plan, with early results
-├── tests/                   pytest suite (conftest.py puts src on the path)
-├── results/                 early_benchmark.csv, s_curve.csv, memory_per_document.csv and 3 PNGs
-├── tools/                   build_proposal_pdf.py, proposal_facts.py
-├── requirements.txt
-├── pytest.ini
-└── README.md
+
+**early-bench** re-runs the Week 14 early benchmark (kept for reference):
+
+```bash
+python src/main.py early-bench --out results/week14_snapshot/early_benchmark.csv
 ```
+
+## Datasets
+
+- **Synthetic:** a seeded generator of pseudo-word documents with planted edited variants. The committed sample
+  (`data/synthetic_corpus.tsv`) is under 1 MB; the experiments generate larger corpora in memory from the seed.
+- **20 Newsgroups:** 18,846 Usenet posts (Lang, 1995), downloaded once by scikit-learn into `data/cache/`, which is
+  git-ignored. Headers, signatures and quoted replies are kept, because that is where real near-duplicates appear.
+  If the download fails, E4's real-text half and E5 are skipped and the skip is written to `caps.csv`.
+
+Details, commands and attribution are in [`data/README.md`](data/README.md).
+
+## Reproduce
+
+From `FinalProject/`, in this order. The times are from the recorded machine.
+
+| Step | Command | Time |
+|---|---|---|
+| Tests (134, including the performance tests) | `pytest -v` | about 45 s |
+| Experiments E1-E6 | `python src/main.py experiments` | see the snapshot below |
+| Charts, tables, summary | `python src/main.py report` | about 10 s |
+| Notebook | `python tools/build_notebook.py` then `jupyter nbconvert --to notebook --execute --inplace analysis/experiments.ipynb` | a few seconds |
+| Report draft PDF | `python tools/build_report_draft_pdf.py` | about 15 s |
+| Slides | `python slides/build_slides.py` | a few seconds |
+| Every quoted number | `python tools/report_facts.py` | a few seconds |
+
+The report PDF build fills every measured number from `tools/report_facts.py`, stops if a sentence in the text no
+longer matches the data, and fails unless the PDF has 8 to 12 pages. Formatting: `black src tests tools slides` and
+`isort src tests tools slides`.
+
+## Results snapshot
+
+Written by `python tools/report_facts.py --readme` from the processed CSVs; the full tables are in
+[`results/summary.md`](results/summary.md) and the discussion is in the report draft.
+
+<!-- snapshot:start (written by tools/report_facts.py --readme) -->
+
+- **E1 scaling** (synthetic, 1,000 to 50,000 documents): log-log slopes LSH 1.06, prefix filter 1.11, SimHash 1.04, brute force 1.96 (capped above n = 5,000). At n = 50,000: prefix filter 18.9 s, LSH 36.9 s, SimHash 10.9 s; LSH recall 1.0000, SimHash recall 0.0216.
+- **E2 banding** (n = 10,000, 517 true pairs): (32, 4) recall 1.0000 with 2,562 candidates; (16, 8) recall 0.8627 with 730.
+- **E3 shingle size** (n = 10,000): word k = 3, 5, 8 give 1,224, 517 and 195 exact pairs; character 5-shingles were capped at n = 2,000 (exact join 39.8 s).
+- **E4 SimHash** recall at radius 3 and 6: 0.0213 and 0.1431 (synthetic), 0.0894 and 0.2979 (20 Newsgroups); MinHash-LSH 1.0000.
+- **E5 20 Newsgroups** (18,846 posts): 235 exact pairs, LSH recall 1.0000, largest bucket 11 (the cap of 100 never triggered), 3 exact copies found by the Bloom stage.
+- **E6 memory** (n = 50,000): shingle sets 15.99 KiB per document, uint64 signatures 1.00, uint32 0.50, SimHash 0.044.
+- **Run time:** all six experiments took 18.6 minutes on the recorded machine (macOS-27.2.1-arm64-arm-64bit, 12 cores).
+
+<!-- snapshot:end -->
+
+## Deliverables
+
+- [`docs/final_report_draft.pdf`](docs/final_report_draft.pdf): the Week 15 report draft (8-12 pages).
+- [`slides/draft_presentation.pptx`](slides/draft_presentation.pptx): the 12-slide draft presentation. No PDF export
+  was made, because LibreOffice is not installed and Keynote cannot run headless.
+- [`docs/proposal.pdf`](docs/proposal.pdf): the Week 14 proposal, unchanged.
 
 ## Use of AI
 
-I used Anthropic's Claude in two ways. Claude (Cowork) helped me choose the project topic and wrote the build
-specification for this week's work. Claude Code wrote the prototype code, the tests, the notebook and the draft text
-of the proposal and these documents from that specification, and checked the references against the publishers'
-records. I reviewed the work. Every benchmark number comes from running the benchmark on my machine. The repository's
-full disclosure is in [`../docs/AI_USE.md`](../docs/AI_USE.md).
+I used Anthropic's Claude. Claude (Cowork) helped me choose the project topic and wrote the build specification for
+each week. Claude Code wrote the code, the tests, the experiments, the notebook, the slides and the draft text of the
+proposal, the report and these documents from those specifications, and checked the references against the
+publishers' records. I reviewed the work. Every measured number comes from running the experiments on my machine. The
+repository's full disclosure is in [`../docs/AI_USE.md`](../docs/AI_USE.md).

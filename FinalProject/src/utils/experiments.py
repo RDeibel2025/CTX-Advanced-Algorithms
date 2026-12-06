@@ -145,11 +145,14 @@ class Runner:
         """Shingle sets of a corpus (cached per run; used for ground truth, not for timing)."""
         key = (name, n, k, mode)
         if key not in self._sets:
-            self._sets[key] = self.pipeline(k=k, shingle_mode=mode).shingle_all(self.corpus(name, n))
+            self._sets[key] = self.pipeline(k=k, shingle_mode=mode).shingle_all(
+                self.corpus(name, n)
+            )
         return self._sets[key]
 
-    def truth(self, name: str, n: Optional[int], k: int = 5, mode: str = "word",
-              t: Optional[float] = None) -> Tuple[PairSet, float]:
+    def truth(
+        self, name: str, n: Optional[int], k: int = 5, mode: str = "word", t: Optional[float] = None
+    ) -> Tuple[PairSet, float]:
         """Exact pairs with J >= t from the prefix filter, and the seconds the join took."""
         t = self.pipe["threshold"] if t is None else t
         key = (name, n, k, mode, t)
@@ -160,8 +163,16 @@ class Runner:
             pairs = pair_set(prefix_filter_pairs(sets, t, stats))
             self._truth[key] = (pairs, time.perf_counter() - t0)
             self.truth_stats[key] = stats
-            LOG.info("truth %s n=%s k=%d %s t=%.2f: %d pairs in %.1f s", name, n, k, mode, t, len(pairs),
-                     self._truth[key][1])
+            LOG.info(
+                "truth %s n=%s k=%d %s t=%.2f: %d pairs in %.1f s",
+                name,
+                n,
+                k,
+                mode,
+                t,
+                len(pairs),
+                self._truth[key][1],
+            )
         return self._truth[key]
 
     def drop(self, name: str, n: Optional[int]) -> None:
@@ -179,25 +190,42 @@ class Runner:
             kwargs["num_perm"] = kwargs["bands"] * kwargs["rows"]
         return NearDupPipeline(seed=self.seed, logger=self.logger, **kwargs)
 
-    def timed_shingles(self, pipe: NearDupPipeline, docs: Sequence[Document]) -> Tuple[List[Set[int]], float]:
+    def timed_shingles(
+        self, pipe: NearDupPipeline, docs: Sequence[Document]
+    ) -> Tuple[List[Set[int]], float]:
         """Shingle every document; return the sets and the seconds."""
         t0 = time.perf_counter()
         sets = pipe.shingle_all(docs)
         return sets, time.perf_counter() - t0
 
-    def add_cap(self, experiment: str, setting: str, n: Optional[int], seconds: float, kind: str,
-                note: str) -> None:
+    def add_cap(
+        self, experiment: str, setting: str, n: Optional[int], seconds: float, kind: str, note: str
+    ) -> None:
         """Record a cap: ``kind`` is ``measured`` (one run passed the cap) or ``predicted``."""
-        self.caps.append({"experiment": experiment, "setting": setting, "n": n, "seconds": round(seconds, 3),
-                          "kind": kind, "cap_seconds": self.cap, "note": note})
+        self.caps.append(
+            {
+                "experiment": experiment,
+                "setting": setting,
+                "n": n,
+                "seconds": round(seconds, 3),
+                "kind": kind,
+                "cap_seconds": self.cap,
+                "note": note,
+            }
+        )
         LOG.warning("cap %s %s n=%s: %s", experiment, setting, n, note)
 
     @staticmethod
     def stage_row(result: PipelineResult, shingle_s: float) -> Dict[str, Any]:
         """Time columns of one run: shingling plus the method's own stages."""
         s = result.stage_seconds
-        row = {"shingle_s": shingle_s, "sign_s": s.get("sign", 0.0), "index_s": s.get("index", 0.0),
-               "verify_s": s.get("verify", 0.0), "cluster_s": s.get("cluster", 0.0)}
+        row = {
+            "shingle_s": shingle_s,
+            "sign_s": s.get("sign", 0.0),
+            "index_s": s.get("index", 0.0),
+            "verify_s": s.get("verify", 0.0),
+            "cluster_s": s.get("cluster", 0.0),
+        }
         row["seconds"] = sum(row.values())
         return row
 
@@ -219,9 +247,18 @@ class Runner:
                     n0, t0 = last[m]
                     predicted = t0 * (n / n0) ** 2
                     if predicted > self.cap:
-                        stopped[m] = f"quadratic extrapolation from n={n0} ({t0:.1f} s) predicts {predicted:.0f} s"
-                        self.add_cap("E1", m, n, predicted, "predicted", stopped[m] + f" > {self.cap:.0f} s; "
-                                     "brute force not run at this size or larger")
+                        stopped[m] = (
+                            f"quadratic extrapolation from n={n0} ({t0:.1f} s) predicts {predicted:.0f} s"
+                        )
+                        self.add_cap(
+                            "E1",
+                            m,
+                            n,
+                            predicted,
+                            "predicted",
+                            stopped[m] + f" > {self.cap:.0f} s; "
+                            "brute force not run at this size or larger",
+                        )
                         continue
                 active.append(m)
             truth_by_trial: Dict[int, PairSet] = {}
@@ -232,18 +269,41 @@ class Runner:
                     if m in stopped:
                         continue
                     result = self.pipeline(method=m).run(docs, shingle_sets=sets)
-                    row = {"experiment": "E1", "dataset": "synthetic", "n": n, "method": m, "trial": trial}
+                    row = {
+                        "experiment": "E1",
+                        "dataset": "synthetic",
+                        "n": n,
+                        "method": m,
+                        "trial": trial,
+                    }
                     row.update(self.stage_row(result, shingle_s))
-                    row.update(candidates=result.num_candidates, pairs=len(result.pairs), clusters=len(result.clusters))
+                    row.update(
+                        candidates=result.num_candidates,
+                        pairs=len(result.pairs),
+                        clusters=len(result.clusters),
+                    )
                     found[(m, trial)] = pair_set(result.pairs)
                     if m == "prefix":
                         truth_by_trial[trial] = found[(m, trial)]
                     rows.append(row)
-                    LOG.info("E1 n=%d %-7s trial %d: %.2f s, %d pairs", n, m, trial, row["seconds"], row["pairs"])
+                    LOG.info(
+                        "E1 n=%d %-7s trial %d: %.2f s, %d pairs",
+                        n,
+                        m,
+                        trial,
+                        row["seconds"],
+                        row["pairs"],
+                    )
                     if row["seconds"] > self.cap:
                         stopped[m] = f"one run at n={n} took {row['seconds']:.1f} s"
-                        self.add_cap("E1", m, n, row["seconds"], "measured",
-                                     stopped[m] + f" > {self.cap:.0f} s; no more trials or larger sizes")
+                        self.add_cap(
+                            "E1",
+                            m,
+                            n,
+                            row["seconds"],
+                            "measured",
+                            stopped[m] + f" > {self.cap:.0f} s; no more trials or larger sizes",
+                        )
                 del sets
             for row in rows:
                 if row["n"] != n:
@@ -277,7 +337,9 @@ class Runner:
         low_truth = self.truth("synthetic", n, t=cfg["s_curve_min_j"])[0]
         sets_ref = self.shingle_sets("synthetic", n, self.pipe["k"], self.pipe["shingle_mode"])
         low_pairs = sorted(low_truth)
-        low_j = np.array([len(sets_ref[i] & sets_ref[j]) / len(sets_ref[i] | sets_ref[j]) for i, j in low_pairs])
+        low_j = np.array(
+            [len(sets_ref[i] & sets_ref[j]) / len(sets_ref[i] | sets_ref[j]) for i, j in low_pairs]
+        )
         bins = np.round(np.arange(cfg["s_curve_min_j"], 1.0 + 1e-9, 0.05), 2)
         rows: List[Dict[str, Any]] = []
         curve: List[Dict[str, Any]] = []
@@ -303,31 +365,69 @@ class Runner:
                 verify_s = time.perf_counter() - t0
                 recall, precision = recall_precision(pairs, truth)
                 hit = len(cands & truth)
-                row = {"experiment": "E2", "dataset": "synthetic", "n": n, "bands": b, "rows": r, "trial": trial,
-                       "seconds": shingle_s + sign_s + index_s + verify_s, "shingle_s": shingle_s,
-                       "sign_s": sign_s, "index_s": index_s, "verify_s": verify_s,
-                       "threshold_estimate": lsh_threshold(b, r), "candidates": len(cands), "pairs": len(pairs),
-                       "true_pairs": len(truth), "recall": recall, "precision": precision,
-                       "candidate_precision": hit / len(cands) if cands else None,
-                       "largest_bucket": index.largest_bucket(), "truth_seconds": truth_s}
+                row = {
+                    "experiment": "E2",
+                    "dataset": "synthetic",
+                    "n": n,
+                    "bands": b,
+                    "rows": r,
+                    "trial": trial,
+                    "seconds": shingle_s + sign_s + index_s + verify_s,
+                    "shingle_s": shingle_s,
+                    "sign_s": sign_s,
+                    "index_s": index_s,
+                    "verify_s": verify_s,
+                    "threshold_estimate": lsh_threshold(b, r),
+                    "candidates": len(cands),
+                    "pairs": len(pairs),
+                    "true_pairs": len(truth),
+                    "recall": recall,
+                    "precision": precision,
+                    "candidate_precision": hit / len(cands) if cands else None,
+                    "largest_bucket": index.largest_bucket(),
+                    "truth_seconds": truth_s,
+                }
                 rows.append(row)
-                LOG.info("E2 b=%d r=%d trial %d: %d candidates, recall %.4f, %.2f s", b, r, trial,
-                         len(cands), recall or 0.0, row["seconds"])
+                LOG.info(
+                    "E2 b=%d r=%d trial %d: %d candidates, recall %.4f, %.2f s",
+                    b,
+                    r,
+                    trial,
+                    len(cands),
+                    recall or 0.0,
+                    row["seconds"],
+                )
                 if trial == 0:
                     hits = np.array([p in cands for p in low_pairs], dtype=bool)
                     for lo in bins[:-1]:
-                        mask = (low_j >= lo) & (low_j < lo + 0.05 - 1e-12) if lo < 0.95 else (low_j >= lo)
+                        mask = (
+                            (low_j >= lo) & (low_j < lo + 0.05 - 1e-12)
+                            if lo < 0.95
+                            else (low_j >= lo)
+                        )
                         mid = lo + 0.025
                         expected = [collision_probability(float(j), b, r) for j in low_j[mask]]
                         share = float(hits[mask].mean()) if mask.any() else None
-                        curve.append({"bands": b, "rows": r, "j_low": round(float(lo), 2),
-                                      "j_high": round(float(lo) + 0.05, 2), "pairs_in_bin": int(mask.sum()),
-                                      "mean_j": float(low_j[mask].mean()) if mask.any() else None,
-                                      "empirical": share,
-                                      "theory_mid": collision_probability(float(mid), b, r),
-                                      "theory_mean": float(np.mean(expected)) if expected else None,
-                                      "binomial_se": (math.sqrt(np.mean(expected) * (1 - np.mean(expected))
-                                                                / len(expected)) if expected else None)})
+                        curve.append(
+                            {
+                                "bands": b,
+                                "rows": r,
+                                "j_low": round(float(lo), 2),
+                                "j_high": round(float(lo) + 0.05, 2),
+                                "pairs_in_bin": int(mask.sum()),
+                                "mean_j": float(low_j[mask].mean()) if mask.any() else None,
+                                "empirical": share,
+                                "theory_mid": collision_probability(float(mid), b, r),
+                                "theory_mean": float(np.mean(expected)) if expected else None,
+                                "binomial_se": (
+                                    math.sqrt(
+                                        np.mean(expected) * (1 - np.mean(expected)) / len(expected)
+                                    )
+                                    if expected
+                                    else None
+                                ),
+                            }
+                        )
             del sets, sigs
         return rows, curve
 
@@ -345,37 +445,78 @@ class Runner:
             docs = self.corpus("synthetic", n)
             truth, truth_s = self.truth("synthetic", n, k=k, mode=mode)
             if truth_s > self.cap:
-                self.add_cap("E3", f"prefix-filter truth, {mode} k={k}", n, truth_s, "measured",
-                             f"the exact join took {truth_s:.1f} s > {self.cap:.0f} s")
+                self.add_cap(
+                    "E3",
+                    f"prefix-filter truth, {mode} k={k}",
+                    n,
+                    truth_s,
+                    "measured",
+                    f"the exact join took {truth_s:.1f} s > {self.cap:.0f} s",
+                )
             if mode == "char" and n < cfg["size"]:
-                cands = self.truth_stats[("synthetic", n, k, mode, self.pipe["threshold"])]["candidates"]
+                cands = self.truth_stats[("synthetic", n, k, mode, self.pipe["threshold"])][
+                    "candidates"
+                ]
                 share = cands / max(1, n * (n - 1) // 2)
                 predicted = truth_s * (cfg["size"] / n) ** 2
-                self.add_cap("E3", f"char k={k}", cfg["size"], predicted, "predicted",
-                             f"the exact join for character {k}-shingles took {truth_s:.1f} s at n={n} "
-                             f"({cands} candidates, {share:.0%} of all pairs, so the work grows with n^2); "
-                             f"that predicts {predicted:.0f} s at n={cfg['size']} > {self.cap:.0f} s, "
-                             f"so character shingles run at n={n}")
+                self.add_cap(
+                    "E3",
+                    f"char k={k}",
+                    cfg["size"],
+                    predicted,
+                    "predicted",
+                    f"the exact join for character {k}-shingles took {truth_s:.1f} s at n={n} "
+                    f"({cands} candidates, {share:.0%} of all pairs, so the work grows with n^2); "
+                    f"that predicts {predicted:.0f} s at n={cfg['size']} > {self.cap:.0f} s, "
+                    f"so character shingles run at n={n}",
+                )
             for trial in range(self.trials):
                 pipe = self.pipeline(k=k, shingle_mode=mode)
                 sets, shingle_s = self.timed_shingles(pipe, docs)
                 result = pipe.run(docs, shingle_sets=sets)
                 found = pair_set(result.pairs)
                 recall, precision = recall_precision(found, truth)
-                row = {"experiment": "E3", "dataset": "synthetic", "n": n, "mode": mode, "k": k, "trial": trial}
+                row = {
+                    "experiment": "E3",
+                    "dataset": "synthetic",
+                    "n": n,
+                    "mode": mode,
+                    "k": k,
+                    "trial": trial,
+                }
                 row.update(self.stage_row(result, shingle_s))
-                row.update(mean_set_size=sum(map(len, sets)) / max(1, len(sets)), candidates=result.num_candidates,
-                           pairs=len(found), true_pairs=len(truth), recall=recall, precision=precision,
-                           truth_seconds=truth_s)
+                row.update(
+                    mean_set_size=sum(map(len, sets)) / max(1, len(sets)),
+                    candidates=result.num_candidates,
+                    pairs=len(found),
+                    true_pairs=len(truth),
+                    recall=recall,
+                    precision=precision,
+                    truth_seconds=truth_s,
+                )
                 rows.append(row)
-                LOG.info("E3 n=%d %s k=%d trial %d: %d pairs (truth %d), %.2f s", n, mode, k, trial, len(found),
-                         len(truth), row["seconds"])
+                LOG.info(
+                    "E3 n=%d %s k=%d trial %d: %d pairs (truth %d), %.2f s",
+                    n,
+                    mode,
+                    k,
+                    trial,
+                    len(found),
+                    len(truth),
+                    row["seconds"],
+                )
                 del sets
         return rows
 
     # ---------------------------------------------------------------- E4
-    def _compare(self, experiment: str, name: str, n: Optional[int], docs: Sequence[Document],
-                 variants: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    def _compare(
+        self,
+        experiment: str,
+        name: str,
+        n: Optional[int],
+        docs: Sequence[Document],
+        variants: List[Tuple[str, Dict[str, Any]]],
+    ) -> List[Dict[str, Any]]:
         truth, truth_s = self.truth(name, n)
         rows = []
         for trial in range(self.trials):
@@ -385,15 +526,36 @@ class Runner:
                 found = pair_set(result.pairs)
                 recall, precision = recall_precision(found, truth)
                 hit = len(found & truth)
-                row = {"experiment": experiment, "dataset": name, "n": len(docs), "method": label, "trial": trial}
+                row = {
+                    "experiment": experiment,
+                    "dataset": name,
+                    "n": len(docs),
+                    "method": label,
+                    "trial": trial,
+                }
                 row.update(self.stage_row(result, shingle_s))
-                row.update(candidates=result.num_candidates, pairs=len(found), true_pairs=len(truth),
-                           recall=recall, precision=precision,
-                           candidate_precision=hit / result.num_candidates if result.num_candidates else None,
-                           truth_seconds=truth_s)
+                row.update(
+                    candidates=result.num_candidates,
+                    pairs=len(found),
+                    true_pairs=len(truth),
+                    recall=recall,
+                    precision=precision,
+                    candidate_precision=(
+                        hit / result.num_candidates if result.num_candidates else None
+                    ),
+                    truth_seconds=truth_s,
+                )
                 rows.append(row)
-                LOG.info("%s %s %-12s trial %d: recall %s, %d candidates, %.2f s", experiment, name, label, trial,
-                         f"{recall:.4f}" if recall is not None else "n/a", result.num_candidates, row["seconds"])
+                LOG.info(
+                    "%s %s %-12s trial %d: recall %s, %d candidates, %.2f s",
+                    experiment,
+                    name,
+                    label,
+                    trial,
+                    f"{recall:.4f}" if recall is not None else "n/a",
+                    result.num_candidates,
+                    row["seconds"],
+                )
             del sets
         return rows
 
@@ -401,7 +563,9 @@ class Runner:
         """E4 MinHash-LSH against SimHash (k_bits from the config) on synthetic text and 20 Newsgroups."""
         cfg = self.exp["E4"]
         variants = [("lsh", {"method": "lsh"})]
-        variants += [(f"simhash_k{kb}", {"method": "simhash", "k_bits": kb}) for kb in cfg["k_bits"]]
+        variants += [
+            (f"simhash_k{kb}", {"method": "simhash", "k_bits": kb}) for kb in cfg["k_bits"]
+        ]
         n = cfg["size"]
         rows = self._compare("E4", "synthetic", n, self.corpus("synthetic", n), variants)
         if cfg.get("newsgroups", True):
@@ -409,7 +573,9 @@ class Runner:
             try:
                 docs = self.corpus("newsgroups", limit)
             except DatasetUnavailable as err:
-                self.add_cap("E4", "20 Newsgroups", limit, 0.0, "skipped", f"dataset unavailable: {err}")
+                self.add_cap(
+                    "E4", "20 Newsgroups", limit, 0.0, "skipped", f"dataset unavailable: {err}"
+                )
                 return rows
             rows += self._compare("E4", "newsgroups", limit, docs, variants)
         return rows
@@ -422,12 +588,17 @@ class Runner:
         try:
             docs = self.corpus("newsgroups", limit)
         except DatasetUnavailable as err:
-            self.add_cap("E5", "20 Newsgroups", limit, 0.0, "skipped", f"dataset unavailable: {err}")
+            self.add_cap(
+                "E5", "20 Newsgroups", limit, 0.0, "skipped", f"dataset unavailable: {err}"
+            )
             return [], [], []
         truth, truth_s = self.truth("newsgroups", limit)
         cap = cfg["max_bucket"]
-        variants = [("lsh", {}), (f"lsh_max_bucket_{cap}", {"max_bucket": cap}),
-                    ("lsh_bloom", {"exact_prefilter": True})]
+        variants = [
+            ("lsh", {}),
+            (f"lsh_max_bucket_{cap}", {"max_bucket": cap}),
+            ("lsh_bloom", {"exact_prefilter": True}),
+        ]
         rows: List[Dict[str, Any]] = []
         buckets: List[Dict[str, Any]] = []
         clusters: List[Dict[str, Any]] = []
@@ -437,7 +608,7 @@ class Runner:
             for label, overrides in variants:
                 pipe = self.pipeline(**overrides)
                 if overrides.get("exact_prefilter"):
-                    result = pipe.run(docs)                      # the Bloom stage needs the raw documents
+                    result = pipe.run(docs)  # the Bloom stage needs the raw documents
                     times = self.stage_row(result, result.stage_seconds.get("shingle", 0.0))
                 else:
                     result = pipe.run(docs, shingle_sets=sets, keep_bucket_sizes=(trial == 0))
@@ -445,40 +616,76 @@ class Runner:
                 found = pair_set(result.pairs)
                 recall, precision = recall_precision(found, truth)
                 st = result.stats
-                row = {"experiment": "E5", "dataset": "newsgroups", "n": len(docs), "method": label, "trial": trial}
+                row = {
+                    "experiment": "E5",
+                    "dataset": "newsgroups",
+                    "n": len(docs),
+                    "method": label,
+                    "trial": trial,
+                }
                 row.update(times)
-                row.update(candidates=result.num_candidates, pairs=len(found), true_pairs=len(truth),
-                           recall=recall, precision=precision, clusters=len(result.clusters),
-                           largest_cluster=max((len(c) for c in result.clusters), default=0),
-                           largest_bucket=st.get("largest_bucket"), skipped_buckets=st.get("skipped_buckets"),
-                           skipped_pairs=st.get("skipped_pairs"), exact_duplicates=st.get("exact_duplicates"),
-                           bloom_hits=st.get("bloom_hits"), bloom_false_positives=st.get("bloom_false_positives"),
-                           bloom_bits=st.get("bloom_bits"), bloom_k=st.get("bloom_k"), truth_seconds=truth_s)
+                row.update(
+                    candidates=result.num_candidates,
+                    pairs=len(found),
+                    true_pairs=len(truth),
+                    recall=recall,
+                    precision=precision,
+                    clusters=len(result.clusters),
+                    largest_cluster=max((len(c) for c in result.clusters), default=0),
+                    largest_bucket=st.get("largest_bucket"),
+                    skipped_buckets=st.get("skipped_buckets"),
+                    skipped_pairs=st.get("skipped_pairs"),
+                    exact_duplicates=st.get("exact_duplicates"),
+                    bloom_hits=st.get("bloom_hits"),
+                    bloom_false_positives=st.get("bloom_false_positives"),
+                    bloom_bits=st.get("bloom_bits"),
+                    bloom_k=st.get("bloom_k"),
+                    truth_seconds=truth_s,
+                )
                 if label == "lsh":
                     reference = result
                 elif label == "lsh_bloom" and reference is not None:
                     row["same_pairs_as_lsh"] = result.pairs == reference.pairs
                 rows.append(row)
-                LOG.info("E5 %-18s trial %d: %d pairs, recall %.4f, largest bucket %s, %.2f s", label, trial,
-                         len(found), recall or 0.0, st.get("largest_bucket"), row["seconds"])
+                LOG.info(
+                    "E5 %-18s trial %d: %d pairs, recall %.4f, largest bucket %s, %.2f s",
+                    label,
+                    trial,
+                    len(found),
+                    recall or 0.0,
+                    st.get("largest_bucket"),
+                    row["seconds"],
+                )
                 if trial == 0 and "bucket_sizes" in st:
                     counts: Dict[int, int] = {}
                     for size in st["bucket_sizes"]:
                         counts[size] = counts.get(size, 0) + 1
-                    buckets += [{"method": label, "bucket_size": s, "buckets": c,
-                                 "pairs_if_verified": c * s * (s - 1) // 2,
-                                 "over_cap": s > cap} for s, c in sorted(counts.items())]
+                    buckets += [
+                        {
+                            "method": label,
+                            "bucket_size": s,
+                            "buckets": c,
+                            "pairs_if_verified": c * s * (s - 1) // 2,
+                            "over_cap": s > cap,
+                        }
+                        for s, c in sorted(counts.items())
+                    ]
                 if trial == 0 and label in ("lsh", f"lsh_max_bucket_{cap}"):
                     sizes: Dict[int, int] = {}
                     for group in result.clusters:
                         sizes[len(group)] = sizes.get(len(group), 0) + 1
-                    clusters += [{"method": label, "cluster_size": s, "clusters": c} for s, c in sorted(sizes.items())]
+                    clusters += [
+                        {"method": label, "cluster_size": s, "clusters": c}
+                        for s, c in sorted(sizes.items())
+                    ]
             del sets
         truth_sizes: Dict[int, int] = {}
         for group in _groups(len(docs), truth):
             truth_sizes[len(group)] = truth_sizes.get(len(group), 0) + 1
-        clusters += [{"method": "exact (prefix filter)", "cluster_size": s, "clusters": c}
-                     for s, c in sorted(truth_sizes.items())]
+        clusters += [
+            {"method": "exact (prefix filter)", "cluster_size": s, "clusters": c}
+            for s, c in sorted(truth_sizes.items())
+        ]
         return rows, buckets, clusters
 
     # ---------------------------------------------------------------- E6
@@ -497,19 +704,40 @@ class Runner:
             for dtype in ("uint64", "uint32"):
                 hasher = MinHasher(self.pipe["num_perm"], seed=self.seed, dtype=dtype)
                 sigs, kept, peak = retained_kib(hasher.signatures, sets)
-                measured.append((f"MinHash {dtype} ({self.pipe['num_perm']} values)", kept, peak,
-                                 sigs.nbytes / n / 1024))
+                measured.append(
+                    (
+                        f"MinHash {dtype} ({self.pipe['num_perm']} values)",
+                        kept,
+                        peak,
+                        sigs.nbytes / n / 1024,
+                    )
+                )
                 del sigs
             prints, kept, peak = retained_kib(fingerprints, sets)
             measured.append(("SimHash fingerprints (64-bit int)", kept, peak, None))
             del prints, sets
             for what, kept, peak, extra in measured:
-                rows.append({"experiment": "E6", "dataset": "synthetic", "n": n, "structure": what,
-                             "retained_kib": kept, "peak_kib": peak, "retained_kib_per_doc": kept / n,
-                             "peak_kib_per_doc": peak / n,
-                             "mean_shingles_per_doc": extra if what.startswith("shingle") else None,
-                             "array_kib_per_doc": extra if what.startswith("MinHash") else None})
-                LOG.info("E6 n=%d %-34s retained %.2f KiB/doc, peak %.2f KiB/doc", n, what, kept / n, peak / n)
+                rows.append(
+                    {
+                        "experiment": "E6",
+                        "dataset": "synthetic",
+                        "n": n,
+                        "structure": what,
+                        "retained_kib": kept,
+                        "peak_kib": peak,
+                        "retained_kib_per_doc": kept / n,
+                        "peak_kib_per_doc": peak / n,
+                        "mean_shingles_per_doc": extra if what.startswith("shingle") else None,
+                        "array_kib_per_doc": extra if what.startswith("MinHash") else None,
+                    }
+                )
+                LOG.info(
+                    "E6 n=%d %-34s retained %.2f KiB/doc, peak %.2f KiB/doc",
+                    n,
+                    what,
+                    kept / n,
+                    peak / n,
+                )
             self.drop("synthetic", n)
         return rows
 
@@ -570,11 +798,17 @@ def aggregate(rows: Sequence[Dict[str, Any]], keys: Sequence[str]) -> List[Dict[
                 agg[f"{col}_median"] = statistics.median(values)
                 agg[f"{col}_min"] = min(values)
                 agg[f"{col}_max"] = max(values)
-        counts = [c for c in first if c not in keys and c not in TIME_COLUMNS and c not in ("trial", "experiment")]
+        counts = [
+            c
+            for c in first
+            if c not in keys and c not in TIME_COLUMNS and c not in ("trial", "experiment")
+        ]
         for col in counts:
             agg[col] = first.get(col)
-        agg["trials_agree"] = all(all(r.get(c) == first.get(c) for c in counts if not c.endswith("seconds"))
-                                  for r in group)
+        agg["trials_agree"] = all(
+            all(r.get(c) == first.get(c) for c in counts if not c.endswith("seconds"))
+            for r in group
+        )
         out.append(agg)
     return out
 
@@ -596,19 +830,25 @@ def environment_rows(config: Config, quick: bool) -> List[Dict[str, Any]]:
 
     hw = detect_hardware()
     rows = [{"key": key, "value": value} for key, value in hw.items()]
-    rows += [{"key": "numpy", "value": np.__version__}, {"key": "scikit-learn", "value": sklearn.__version__},
-             {"key": "pandas", "value": pandas.__version__}, {"key": "matplotlib", "value": matplotlib.__version__},
-             {"key": "implementation", "value": platform.python_implementation()},
-             {"key": "seed", "value": config["seed"]}, {"key": "trials", "value": config["experiments"]["trials"]},
-             {"key": "cap_seconds", "value": config["experiments"]["cap_seconds"]},
-             {"key": "quick", "value": quick},
-             {"key": "run_at_utc", "value": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")}]
+    rows += [
+        {"key": "numpy", "value": np.__version__},
+        {"key": "scikit-learn", "value": sklearn.__version__},
+        {"key": "pandas", "value": pandas.__version__},
+        {"key": "matplotlib", "value": matplotlib.__version__},
+        {"key": "implementation", "value": platform.python_implementation()},
+        {"key": "seed", "value": config["seed"]},
+        {"key": "trials", "value": config["experiments"]["trials"]},
+        {"key": "cap_seconds", "value": config["experiments"]["cap_seconds"]},
+        {"key": "quick", "value": quick},
+        {"key": "run_at_utc", "value": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")},
+    ]
     return rows
 
 
 # ----------------------------------------------------------------- entry
-def run_experiments(config: Config, out_root: str, only: Optional[Sequence[str]] = None,
-                    quick: bool = False) -> Dict[str, float]:
+def run_experiments(
+    config: Config, out_root: str, only: Optional[Sequence[str]] = None, quick: bool = False
+) -> Dict[str, float]:
     """Run the chosen experiments (all by default) and write raw and processed CSVs under ``out_root``.
 
     Args:
@@ -639,10 +879,18 @@ def run_experiments(config: Config, out_root: str, only: Optional[Sequence[str]]
             rows = runner.e1()
             agg = aggregate(rows, ["experiment", "dataset", "n", "method"])
             slopes = []
-            for m in sorted({r["method"] for r in agg}, key=list(config["experiments"]["E1"]["methods"]).index):
+            for m in sorted(
+                {r["method"] for r in agg}, key=list(config["experiments"]["E1"]["methods"]).index
+            ):
                 pts = [(r["n"], r["seconds_median"]) for r in agg if r["method"] == m]
-                slopes.append({"method": m, "sizes_run": len(pts), "largest_n": max(p[0] for p in pts),
-                               "slope": fit_slope([p[0] for p in pts], [p[1] for p in pts])})
+                slopes.append(
+                    {
+                        "method": m,
+                        "sizes_run": len(pts),
+                        "largest_n": max(p[0] for p in pts),
+                        "slope": fit_slope([p[0] for p in pts], [p[1] for p in pts]),
+                    }
+                )
             write_csv(os.path.join(processed, "E1_slopes.csv"), slopes)
         elif exp == "E2":
             rows, curve = runner.e2()
@@ -667,9 +915,23 @@ def run_experiments(config: Config, out_root: str, only: Optional[Sequence[str]]
         elapsed[exp] = time.perf_counter() - t0
         LOG.info("%s finished in %.1f s", exp, elapsed[exp])
     capped = {c["experiment"] for c in runner.caps}
-    no_cap = [{"experiment": e, "setting": "", "n": "", "seconds": "", "kind": "none", "cap_seconds": runner.cap,
-               "note": "no cap needed"} for e in chosen if e not in capped]
+    no_cap = [
+        {
+            "experiment": e,
+            "setting": "",
+            "n": "",
+            "seconds": "",
+            "kind": "none",
+            "cap_seconds": runner.cap,
+            "note": "no cap needed",
+        }
+        for e in chosen
+        if e not in capped
+    ]
     _merge_csv(os.path.join(processed, "caps.csv"), runner.caps + no_cap, chosen)
-    _merge_csv(os.path.join(raw, "experiment_seconds.csv"),
-               [{"experiment": e, "seconds": round(s, 1), "quick": quick} for e, s in elapsed.items()], chosen)
+    _merge_csv(
+        os.path.join(raw, "experiment_seconds.csv"),
+        [{"experiment": e, "seconds": round(s, 1), "quick": quick} for e, s in elapsed.items()],
+        chosen,
+    )
     return elapsed

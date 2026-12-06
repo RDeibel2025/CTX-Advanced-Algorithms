@@ -67,7 +67,9 @@ def load_tsv(path: str) -> List[Document]:
             if not doc_id:
                 raise ValueError(f"{path}: line {line_no} has an empty doc_id")
             if doc_id in seen:
-                raise ValueError(f"{path}: line {line_no} repeats doc_id {doc_id!r} (first on line {seen[doc_id]})")
+                raise ValueError(
+                    f"{path}: line {line_no} repeats doc_id {doc_id!r} (first on line {seen[doc_id]})"
+                )
             seen[doc_id] = line_no
             documents.append(Document(doc_id, text))
     return documents

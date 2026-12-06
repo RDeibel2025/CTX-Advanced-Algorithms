@@ -37,16 +37,27 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from utils.ingest import Document
 from algorithms.lsh import collision_probability
-from utils.metrics import precision_recall, reduction_ratio
 from algorithms.minhash import MinHasher
 from algorithms.pipeline import NearDupPipeline
-from utils.synthetic import generate_corpus
 from algorithms.verify import brute_force_pairs
+from utils.ingest import Document
+from utils.metrics import precision_recall, reduction_ratio
+from utils.synthetic import generate_corpus
 
-COLUMNS = ["n_docs", "method", "seconds", "candidates", "true_pairs", "found_pairs", "precision", "recall",
-           "reduction_ratio", "peak_kib", "notes"]
+COLUMNS = [
+    "n_docs",
+    "method",
+    "seconds",
+    "candidates",
+    "true_pairs",
+    "found_pairs",
+    "precision",
+    "recall",
+    "reduction_ratio",
+    "peak_kib",
+    "notes",
+]
 SIZES = (100, 200, 400, 800)
 MAIN_BANDINGS = ((32, 4), (16, 8))
 SWEEP_BANDINGS = ((64, 2), (32, 4), (16, 8), (8, 16))
@@ -89,8 +100,9 @@ def _brute(docs: Sequence[Document], pipe: NearDupPipeline):
     return brute_force_pairs(pipe.shingle_all(docs), THRESHOLD)
 
 
-def benchmark_rows(sizes: Sequence[int] = SIZES, seed: int = 42, runs: int = RUNS,
-                   cap_s: float = CAP_S) -> List[Dict[str, object]]:
+def benchmark_rows(
+    sizes: Sequence[int] = SIZES, seed: int = 42, runs: int = RUNS, cap_s: float = CAP_S
+) -> List[Dict[str, object]]:
     """Measure brute force and LSH on generated corpora; return CSV rows."""
     rows: List[Dict[str, object]] = []
     logger = _quiet_logger()
@@ -105,8 +117,15 @@ def benchmark_rows(sizes: Sequence[int] = SIZES, seed: int = 42, runs: int = RUN
         predicted = None if last_brute is None else last_brute[1] * (n / last_brute[0]) ** 2
         if capped or (predicted is not None and predicted > cap_s):
             capped = True
-            rows.append(dict(n_docs=n, method="brute_force", notes=f"capped: one run would exceed {cap_s:.0f} s "
-                             f"(predicted {predicted:.1f} s); not run", **{c: "" for c in COLUMNS[2:-1]}))
+            rows.append(
+                dict(
+                    n_docs=n,
+                    method="brute_force",
+                    notes=f"capped: one run would exceed {cap_s:.0f} s "
+                    f"(predicted {predicted:.1f} s); not run",
+                    **{c: "" for c in COLUMNS[2:-1]},
+                )
+            )
             truth = None
         else:
             t_first = time.perf_counter()
@@ -114,16 +133,31 @@ def benchmark_rows(sizes: Sequence[int] = SIZES, seed: int = 42, runs: int = RUN
             first = time.perf_counter() - t_first
             if first > cap_s:
                 capped = True
-                seconds, extra = first, f"; capped after one run of {first:.1f} s; peak memory not measured"
+                seconds, extra = (
+                    first,
+                    f"; capped after one run of {first:.1f} s; peak memory not measured",
+                )
             else:
                 seconds, truth = _timed(lambda: _brute(docs, base_pipe), runs)
                 extra = ""
             last_brute = (n, seconds)
             peak = "" if capped else _peak_kib(lambda: _brute(docs, base_pipe))
             total = n * (n - 1) // 2
-            rows.append(dict(n_docs=n, method="brute_force", seconds=seconds, candidates=total,
-                             true_pairs=len(truth), found_pairs=len(truth), precision=1.0, recall=1.0,
-                             reduction_ratio=0.0, peak_kib=peak, notes=note + extra))
+            rows.append(
+                dict(
+                    n_docs=n,
+                    method="brute_force",
+                    seconds=seconds,
+                    candidates=total,
+                    true_pairs=len(truth),
+                    found_pairs=len(truth),
+                    precision=1.0,
+                    recall=1.0,
+                    reduction_ratio=0.0,
+                    peak_kib=peak,
+                    notes=note + extra,
+                )
+            )
             largest_truth = (docs, truth)
         for bands, r in MAIN_BANDINGS:
             rows.append(_lsh_row(docs, truth, bands, r, seed, runs, logger, note))
@@ -138,14 +172,22 @@ def benchmark_rows(sizes: Sequence[int] = SIZES, seed: int = 42, runs: int = RUN
 
 
 def _lsh_row(docs, truth, bands, r, seed, runs, logger, note) -> Dict[str, object]:
-    pipe = NearDupPipeline(k=K, num_perm=bands * r, bands=bands, rows=r, threshold=THRESHOLD, seed=seed,
-                           logger=logger)
+    pipe = NearDupPipeline(
+        k=K, num_perm=bands * r, bands=bands, rows=r, threshold=THRESHOLD, seed=seed, logger=logger
+    )
     seconds, result = _timed(lambda: pipe.run(docs), runs)
     peak = _peak_kib(lambda: pipe.run(docs))
     n = len(docs)
-    row = dict(n_docs=n, method=f"lsh_b{bands}_r{r}", seconds=seconds, candidates=result.num_candidates,
-               found_pairs=len(result.pairs), reduction_ratio=reduction_ratio(result.num_candidates, n),
-               peak_kib=peak, notes=note)
+    row = dict(
+        n_docs=n,
+        method=f"lsh_b{bands}_r{r}",
+        seconds=seconds,
+        candidates=result.num_candidates,
+        found_pairs=len(result.pairs),
+        reduction_ratio=reduction_ratio(result.num_candidates, n),
+        peak_kib=peak,
+        notes=note,
+    )
     if truth is None:
         row.update(true_pairs="", precision="", recall="")
         row["notes"] = note + "; no brute-force truth at this size (capped), so no recall"
@@ -155,8 +197,12 @@ def _lsh_row(docs, truth, bands, r, seed, runs, logger, note) -> Dict[str, objec
     return row
 
 
-def s_curve_rows(seed: int = 42, pairs: int = S_PAIRS, set_size: int = S_SET_SIZE,
-                 s_values: Sequence[float] = S_VALUES) -> List[Dict[str, object]]:
+def s_curve_rows(
+    seed: int = 42,
+    pairs: int = S_PAIRS,
+    set_size: int = S_SET_SIZE,
+    s_values: Sequence[float] = S_VALUES,
+) -> List[Dict[str, object]]:
     """Empirical collision rate of constructed set pairs at each Jaccard value, for (32, 4) and (16, 8).
 
     Each pair is two sets of ``set_size`` random 64-bit values sharing exactly
@@ -175,7 +221,7 @@ def s_curve_rows(seed: int = 42, pairs: int = S_PAIRS, set_size: int = S_SET_SIZ
         sig_a = np.empty((pairs, 128), dtype=np.uint64)
         sig_b = np.empty((pairs, 128), dtype=np.uint64)
         for p in range(pairs):
-            values = rng.choice(2 ** 62, size=2 * set_size - shared, replace=False).tolist()
+            values = rng.choice(2**62, size=2 * set_size - shared, replace=False).tolist()
             common = values[:shared]
             a = set(common) | set(values[shared:set_size])
             b = set(common) | set(values[set_size:])
@@ -183,9 +229,18 @@ def s_curve_rows(seed: int = 42, pairs: int = S_PAIRS, set_size: int = S_SET_SIZ
         equal = sig_a == sig_b
         for bands, r in MAIN_BANDINGS:
             collide = equal.reshape(pairs, bands, r).all(axis=2).any(axis=1)
-            out.append(dict(target_j=target, true_j=true_j, shared=shared, pairs=pairs, bands=bands, rows=r,
-                            empirical_rate=float(collide.mean()),
-                            theoretical_rate=collision_probability(true_j, bands, r)))
+            out.append(
+                dict(
+                    target_j=target,
+                    true_j=true_j,
+                    shared=shared,
+                    pairs=pairs,
+                    bands=bands,
+                    rows=r,
+                    empirical_rate=float(collide.mean()),
+                    theoretical_rate=collision_probability(true_j, bands, r),
+                )
+            )
     return out
 
 
@@ -193,9 +248,10 @@ def memory_rows(seed: int = 42, n_base: int = 400) -> List[Dict[str, object]]:
     """Measured tracemalloc size of the shingle sets per document, against the 128 x 8-byte signature."""
     docs = generate_corpus(n_base=n_base, seed=seed)
     pipe = NearDupPipeline(k=K, seed=seed, logger=_quiet_logger())
-    texts = [d.text for d in docs]                       # allocated before tracing starts
-    from utils.ingest import normalize
+    texts = [d.text for d in docs]  # allocated before tracing starts
     from algorithms.shingling import shingles
+    from utils.ingest import normalize
+
     tokens = [normalize(t) for t in texts]
     tracemalloc.start()
     try:
@@ -205,9 +261,15 @@ def memory_rows(seed: int = 42, n_base: int = 400) -> List[Dict[str, object]]:
         tracemalloc.stop()
     signatures = pipe.hasher.signatures(sets)
     n = len(docs)
-    return [dict(n_docs=n, mean_shingles_per_doc=sum(len(s) for s in sets) / n,
-                 shingle_set_kib_per_doc=set_kib / n, raw_shingle_bytes_per_doc=8 * sum(len(s) for s in sets) / n,
-                 signature_bytes_per_doc=signatures.nbytes / n)]
+    return [
+        dict(
+            n_docs=n,
+            mean_shingles_per_doc=sum(len(s) for s in sets) / n,
+            shingle_set_kib_per_doc=set_kib / n,
+            raw_shingle_bytes_per_doc=8 * sum(len(s) for s in sets) / n,
+            signature_bytes_per_doc=signatures.nbytes / n,
+        )
+    ]
 
 
 def write_rows(path: str, rows: Sequence[Dict[str, object]], columns: Sequence[str]) -> None:
@@ -224,7 +286,9 @@ def _fmt(value):
     return value
 
 
-def run_benchmark(out_csv: str = "results/early_benchmark.csv", seed: int = 42, quick: bool = False) -> None:
+def run_benchmark(
+    out_csv: str = "results/early_benchmark.csv", seed: int = 42, quick: bool = False
+) -> None:
     """Run every measurement, write the CSVs and draw the figures."""
     out_dir = os.path.dirname(out_csv) or "."
     os.makedirs(out_dir, exist_ok=True)
@@ -241,6 +305,9 @@ def run_benchmark(out_csv: str = "results/early_benchmark.csv", seed: int = 42, 
     mrows = memory_rows(seed=seed, n_base=sizes[-1] if quick else 400)
     write_rows(os.path.join(out_dir, "memory_per_document.csv"), mrows, list(mrows[0].keys()))
     from utils import plotting as figures
+
     figures.draw_all(out_csv, s_csv, out_dir)
-    print(f"wrote {out_csv}, {s_csv}, memory_per_document.csv and 3 figures in {time.perf_counter() - start:.1f} s",
-          flush=True)
+    print(
+        f"wrote {out_csv}, {s_csv}, memory_per_document.csv and 3 figures in {time.perf_counter() - start:.1f} s",
+        flush=True,
+    )

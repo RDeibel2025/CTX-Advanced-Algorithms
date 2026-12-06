@@ -29,7 +29,9 @@ def peak_kib(function: Callable[..., Any], *args: Any, **kwargs: Any) -> Tuple[A
         tracemalloc.stop()
 
 
-def retained_kib(function: Callable[..., Any], *args: Any, **kwargs: Any) -> Tuple[Any, float, float]:
+def retained_kib(
+    function: Callable[..., Any], *args: Any, **kwargs: Any
+) -> Tuple[Any, float, float]:
     """Run ``function`` under tracemalloc; return its result, the memory still held at the end and the peak (KiB).
 
     The retained figure is what the returned object (and anything else still

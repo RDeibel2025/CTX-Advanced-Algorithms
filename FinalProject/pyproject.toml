@@ -1,0 +1,11 @@
+# Formatting settings for the final project (black and isort). Run from FinalProject/:
+#   black src tests tools slides && isort src tests tools slides
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["algorithms", "data_structures", "utils", "main"]

@@ -1092,3 +1092,53 @@ reproduced verbatim without attribution.
 
 The 13 sources in `FinalProject/docs/references.bib`, the Blackboard Week 14 assignment instructions, and the numpy,
 pandas, matplotlib, pytest and Jupyter documentation.
+
+---
+
+# Week 15 - Final Project: Development (near-duplicate document detection)
+
+## Tools used
+
+**Anthropic Claude**, in two ways this week:
+
+- **Claude (Cowork)** wrote the build specification for this week.
+- **Claude Code**, the command-line agent run locally, wrote the code, ran the experiments and wrote the draft text
+  from that specification.
+
+## How it was used
+
+Claude Code restructured `FinalProject/src` into the `algorithms`, `data_structures` and `utils` packages and added
+the prefix-filter exact join, the SimHash baseline, the Bloom-filter exact-duplicate stage, the LSH bucket cap, the
+YAML configuration and the 20 Newsgroups loader. It organized the tests into correctness, edge-case and performance
+files, wrote and ran experiments E1-E6, and wrote the chart, table and summary code, the notebook builder, the report
+draft, the slide builder and the documentation. It checked the six new references against the publishers' records
+and added them to `FinalProject/docs/references.bib`. I reviewed the work.
+
+## What was AI-generated
+
+| File | Status |
+|---|---|
+| `FinalProject/src/`, `FinalProject/tests/`, `FinalProject/configs/` | AI-drafted, reviewed by me |
+| `FinalProject/tools/`, `FinalProject/slides/build_slides.py`, `FinalProject/docs/make_architecture_diagram.py` | AI-drafted, reviewed by me |
+| `FinalProject/docs/final_report_draft.src.md` (and the built `.md` and `.pdf`), `FinalProject/slides/draft_presentation.pptx` | AI-drafted, reviewed by me |
+| `FinalProject/analysis/experiments.ipynb`, `FinalProject/results/summary.md`, `FinalProject/README.md`, `FinalProject/data/README.md` | AI-drafted, reviewed by me |
+| The build specification | drafted by Claude (Cowork) |
+| Git commit messages | AI-drafted |
+
+## What was *not* AI-generated
+
+**The measurements.** Every number in `FinalProject/results/` comes from running
+`python src/main.py experiments` on my machine with seed 42. The report draft, the summary, the slides and the README
+snapshot take their numbers from the processed CSVs through `FinalProject/tools/report_facts.py`; none is typed by
+hand. The 20 Newsgroups posts are real text written by Usenet users (Lang, 1995); they are downloaded into the
+git-ignored `FinalProject/data/cache/` and never committed.
+
+## Direct quotation
+
+**None.** No text produced by the AI tools is presented as a quotation from a source, and no text from any source is
+reproduced verbatim without attribution.
+
+## Sources other than AI
+
+The 19 sources in `FinalProject/docs/references.bib`, the Week 15 build specification, and the NumPy, pandas,
+matplotlib, scikit-learn, PyYAML, python-pptx, pytest and Jupyter documentation.

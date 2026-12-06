@@ -65,7 +65,7 @@ class BloomFilter:
         data = item.encode("utf-8") if isinstance(item, str) else bytes(item)
         digest = hashlib.blake2b(data, digest_size=16, key=self._key).digest()
         h1 = int.from_bytes(digest[:8], "big")
-        h2 = int.from_bytes(digest[8:], "big") | 1        # odd, so the k positions differ when m is even
+        h2 = int.from_bytes(digest[8:], "big") | 1  # odd, so the k positions differ when m is even
         return [(h1 + i * h2) % self.m for i in range(self.k)]
 
     def add(self, item: Item) -> bool:

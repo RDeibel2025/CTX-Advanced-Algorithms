@@ -41,10 +41,10 @@ def test_runtime_lsh_beats_brute_force_at_2k():
 def test_scalability_lsh_time_ratio_4k_over_1k_below_6():
     small, large = synthetic_of_size(1000, seed=42), synthetic_of_size(4000, seed=42)
     pipe = NearDupPipeline(logger=QUIET)
-    pipe.run(small)                                              # warm-up
+    pipe.run(small)  # warm-up
     t_small = min(timed(pipe, small)[0] for _ in range(2))
     t_large = min(timed(pipe, large)[0] for _ in range(2))
-    assert t_large / t_small < 6                                 # 4x the documents; linear would be 4
+    assert t_large / t_small < 6  # 4x the documents; linear would be 4
 
 
 def test_memory_uint32_signatures_under_60_percent_of_uint64():
@@ -66,8 +66,12 @@ def test_stress_20k_synthetic_run_completes():
 def test_stress_randomized_property_50_seeded_corpora():
     for seed in range(50):
         rng = random.Random(seed)
-        docs = generate_corpus(n_base=rng.randint(5, 40), dup_fraction=rng.choice([0.0, 0.25, 0.6]),
-                               max_variants=rng.randint(1, 4), seed=seed)
+        docs = generate_corpus(
+            n_base=rng.randint(5, 40),
+            dup_fraction=rng.choice([0.0, 0.25, 0.6]),
+            max_variants=rng.randint(1, 4),
+            seed=seed,
+        )
         t = rng.choice([0.5, 0.7, 0.9])
         pipe = NearDupPipeline(threshold=t, logger=QUIET, seed=seed)
         sets = pipe.shingle_all(docs)

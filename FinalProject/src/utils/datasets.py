@@ -19,16 +19,19 @@ from typing import Any, Dict, List, Optional
 from utils.ingest import Document, load_tsv
 from utils.synthetic import generate_corpus
 
-
-DATASETS_HELP = ("synthetic (the seeded generator), tsv (a corpus file) or newsgroups "
-                 "(20 Newsgroups, downloaded once into data/cache)")
+DATASETS_HELP = (
+    "synthetic (the seeded generator), tsv (a corpus file) or newsgroups "
+    "(20 Newsgroups, downloaded once into data/cache)"
+)
 
 
 class DatasetUnavailable(RuntimeError):
     """Raised when a dataset cannot be loaded (for example, the 20 Newsgroups download fails)."""
 
 
-def synthetic_of_size(n: int, seed: int, synthetic: Optional[Dict[str, Any]] = None) -> List[Document]:
+def synthetic_of_size(
+    n: int, seed: int, synthetic: Optional[Dict[str, Any]] = None
+) -> List[Document]:
     """Return exactly ``n`` synthetic documents from the seeded generator.
 
     The generator makes about 1.5 documents per base document with the
@@ -67,18 +70,25 @@ def load_newsgroups(cache_dir: str, limit: Optional[int] = None) -> List[Documen
     """
     try:
         from sklearn.datasets import fetch_20newsgroups
-    except ImportError as err:                                     # pragma: no cover - dependency pinned
+    except ImportError as err:  # pragma: no cover - dependency pinned
         raise DatasetUnavailable(f"scikit-learn is not installed: {err}") from err
     try:
-        bunch = fetch_20newsgroups(subset="all", data_home=cache_dir, remove=(), download_if_missing=True)
-    except Exception as err:  # noqa: BLE001 - network, proxy or archive errors all mean "unavailable"
-        raise DatasetUnavailable(f"20 Newsgroups could not be loaded into {cache_dir}: {err}") from err
+        bunch = fetch_20newsgroups(
+            subset="all", data_home=cache_dir, remove=(), download_if_missing=True
+        )
+    except (
+        Exception
+    ) as err:  # noqa: BLE001 - network, proxy or archive errors all mean "unavailable"
+        raise DatasetUnavailable(
+            f"20 Newsgroups could not be loaded into {cache_dir}: {err}"
+        ) from err
     texts = bunch.data if limit is None else bunch.data[:limit]
     return [Document(f"ng_{i:05d}", text) for i, text in enumerate(texts)]
 
 
-def load_dataset(name: str, config: Dict[str, Any], n: Optional[int] = None,
-                 path: Optional[str] = None) -> List[Document]:
+def load_dataset(
+    name: str, config: Dict[str, Any], n: Optional[int] = None, path: Optional[str] = None
+) -> List[Document]:
     """Load a dataset by name.
 
     Args:

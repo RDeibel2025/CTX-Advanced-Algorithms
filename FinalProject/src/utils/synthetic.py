@@ -48,15 +48,22 @@ def make_vocabulary(vocab_size: int, rng: np.random.Generator) -> List[str]:
     seen = set()
     while len(words) < vocab_size:
         n_syl = 2 if rng.random() < 0.7 else 3
-        word = "".join(_ONSETS[rng.integers(len(_ONSETS))] + _VOWELS[rng.integers(len(_VOWELS))]
-                       for _ in range(n_syl)) + _CODAS[rng.integers(len(_CODAS))]
+        word = (
+            "".join(
+                _ONSETS[rng.integers(len(_ONSETS))] + _VOWELS[rng.integers(len(_VOWELS))]
+                for _ in range(n_syl)
+            )
+            + _CODAS[rng.integers(len(_CODAS))]
+        )
         if word not in seen:
             seen.add(word)
             words.append(word)
     return words
 
 
-def _variant(words: Sequence[str], vocab: Sequence[str], probs: np.ndarray, rng: np.random.Generator) -> List[str]:
+def _variant(
+    words: Sequence[str], vocab: Sequence[str], probs: np.ndarray, rng: np.random.Generator
+) -> List[str]:
     """Return an edited copy of ``words``: each word edited with one random rate in [0.02, 0.15]."""
     rate = rng.uniform(0.02, 0.15)
     out: List[str] = []
@@ -65,17 +72,23 @@ def _variant(words: Sequence[str], vocab: Sequence[str], probs: np.ndarray, rng:
             out.append(word)
             continue
         kind = rng.integers(3)
-        if kind == 0:                                    # substitute
+        if kind == 0:  # substitute
             out.append(vocab[rng.choice(len(vocab), p=probs)])
-        elif kind == 1:                                  # insert after
+        elif kind == 1:  # insert after
             out.append(word)
             out.append(vocab[rng.choice(len(vocab), p=probs)])
         # kind == 2: delete
     return out or list(words[:1])
 
 
-def generate_corpus(n_base: int = 400, dup_fraction: float = 0.25, max_variants: int = 3, vocab_size: int = 5000,
-                    doc_len: Tuple[int, int] = (150, 300), seed: int = 42) -> List[Document]:
+def generate_corpus(
+    n_base: int = 400,
+    dup_fraction: float = 0.25,
+    max_variants: int = 3,
+    vocab_size: int = 5000,
+    doc_len: Tuple[int, int] = (150, 300),
+    seed: int = 42,
+) -> List[Document]:
     """Generate a shuffled synthetic corpus with planted near-duplicate variants.
 
     Args:
@@ -99,7 +112,9 @@ def generate_corpus(n_base: int = 400, dup_fraction: float = 0.25, max_variants:
     rng = np.random.default_rng(seed)
     vocab = make_vocabulary(vocab_size, rng)
     weights = 1.0 / np.arange(1, vocab_size + 1)
-    probs = (weights / weights.sum())[rng.permutation(vocab_size)]   # Zipf-like over a shuffled rank order
+    probs = (weights / weights.sum())[
+        rng.permutation(vocab_size)
+    ]  # Zipf-like over a shuffled rank order
     texts: List[List[str]] = []
     for _ in range(n_base):
         length = int(rng.integers(doc_len[0], doc_len[1] + 1))

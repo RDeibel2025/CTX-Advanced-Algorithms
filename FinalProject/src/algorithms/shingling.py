@@ -69,7 +69,7 @@ def shingles(tokens: Sequence[str], k: int = 5) -> Set[int]:
         return set()
     if len(tokens) < k:
         return {shingle_hash(tokens)}
-    return {shingle_hash(tokens[i:i + k]) for i in range(len(tokens) - k + 1)}
+    return {shingle_hash(tokens[i : i + k]) for i in range(len(tokens) - k + 1)}
 
 
 def char_shingles(tokens: Sequence[str], k: int = 5) -> Set[int]:
@@ -103,7 +103,7 @@ def char_shingles(tokens: Sequence[str], k: int = 5) -> Set[int]:
         return set()
     if len(text) < k:
         return {_hash_text(text)}
-    return {_hash_text(text[i:i + k]) for i in range(len(text) - k + 1)}
+    return {_hash_text(text[i : i + k]) for i in range(len(text) - k + 1)}
 
 
 def _hash_text(text: str) -> int:

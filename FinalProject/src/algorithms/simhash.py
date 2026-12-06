@@ -53,7 +53,7 @@ def fingerprint(shingle_set: Iterable[int]) -> int:
         return 0
     bits = (values[:, None] >> _SHIFTS) & np.uint64(1)
     ones = bits.sum(axis=0)
-    positive = (2 * ones) > values.size                  # vote > 0 means more 1s than 0s
+    positive = (2 * ones) > values.size  # vote > 0 means more 1s than 0s
     return int.from_bytes(np.packbits(positive, bitorder="little").tobytes(), "little")
 
 
@@ -115,8 +115,9 @@ def block_bounds(k_bits: int) -> List[Tuple[int, int]]:
     return bounds
 
 
-def candidate_pairs(prints: Sequence[int], k_bits: int = 3,
-                    stats: Dict[str, int] | None = None) -> Set[Tuple[int, int]]:
+def candidate_pairs(
+    prints: Sequence[int], k_bits: int = 3, stats: Dict[str, int] | None = None
+) -> Set[Tuple[int, int]]:
     """Return every index pair whose fingerprints differ in at most ``k_bits`` bits.
 
     Pairs that share a block value are bucket-mates; each is checked once

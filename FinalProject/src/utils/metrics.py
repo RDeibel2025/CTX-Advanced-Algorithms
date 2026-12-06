@@ -18,7 +18,9 @@ def _pair_set(pairs: Iterable[Sequence]) -> Set[Tuple]:
     return out
 
 
-def precision_recall(found: Iterable[Sequence], truth: Iterable[Sequence]) -> Tuple[float, float, float]:
+def precision_recall(
+    found: Iterable[Sequence], truth: Iterable[Sequence]
+) -> Tuple[float, float, float]:
     """Return ``(precision, recall, f1)`` of ``found`` against ``truth`` as unordered pairs.
 
     Conventions for empty inputs: both empty gives (1.0, 1.0, 1.0); nothing

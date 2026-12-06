@@ -60,8 +60,9 @@ def prefix_length(size: int, threshold: float) -> int:
     return max(1, min(size, size - alpha + 1))
 
 
-def prefix_candidates(shingle_sets: Sequence[Set[int]], threshold: float,
-                      stats: Optional[Dict[str, int]] = None) -> Set[Tuple[int, int]]:
+def prefix_candidates(
+    shingle_sets: Sequence[Set[int]], threshold: float, stats: Optional[Dict[str, int]] = None
+) -> Set[Tuple[int, int]]:
     """Return the candidate pairs the prefix and length filters keep: every pair with ``J >= t`` and some others.
 
     Args:
@@ -97,7 +98,7 @@ def prefix_candidates(shingle_sets: Sequence[Set[int]], threshold: float,
     cands: Set[Tuple[int, int]] = set()
     empty = [i for i in range(n) if not shingle_sets[i]]
     # Two empty sets have J = 1 by definition; an empty and a non-empty set have J = 0.
-    cands.update((a, b) for x, a in enumerate(empty) for b in empty[x + 1:])
+    cands.update((a, b) for x, a in enumerate(empty) for b in empty[x + 1 :])
 
     df: Counter = Counter()
     for s in shingle_sets:
@@ -110,11 +111,11 @@ def prefix_candidates(shingle_sets: Sequence[Set[int]], threshold: float,
         if size == 0:
             continue
         ordered = sorted(s, key=lambda tok: (df[tok], tok))
-        prefix = ordered[:prefix_length(size, threshold)]
+        prefix = ordered[: prefix_length(size, threshold)]
         for tok in prefix:
             for j in index[tok]:
                 small, large = (size, sizes[j]) if size <= sizes[j] else (sizes[j], size)
-                if small >= threshold * large - _EPS:            # length filter
+                if small >= threshold * large - _EPS:  # length filter
                     cands.add((j, i))
         for tok in prefix:
             index[tok].append(i)
@@ -124,8 +125,9 @@ def prefix_candidates(shingle_sets: Sequence[Set[int]], threshold: float,
     return cands
 
 
-def prefix_filter_pairs(shingle_sets: Sequence[Set[int]], threshold: float,
-                        stats: Optional[Dict[str, int]] = None) -> List[Pair]:
+def prefix_filter_pairs(
+    shingle_sets: Sequence[Set[int]], threshold: float, stats: Optional[Dict[str, int]] = None
+) -> List[Pair]:
     """Return every pair ``(i, j, J)`` with ``i < j`` and ``J >= threshold``, exactly.
 
     The result equals ``brute_force_pairs(shingle_sets, threshold)``: the same

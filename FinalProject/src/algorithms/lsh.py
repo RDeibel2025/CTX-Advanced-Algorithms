@@ -40,7 +40,7 @@ def collision_probability(s: float, bands: int, rows: int) -> float:
         >>> round(collision_probability(0.5, 32, 4), 6), round(collision_probability(0.7, 16, 8), 6)
         (0.873211, 0.613268)
     """
-    return 1.0 - (1.0 - s ** rows) ** bands
+    return 1.0 - (1.0 - s**rows) ** bands
 
 
 class LSHIndex:
@@ -64,8 +64,9 @@ class LSHIndex:
         {('x', 'y')}
     """
 
-    def __init__(self, num_perm: int = 128, bands: int = 32, rows: int = 4,
-                 max_bucket: Optional[int] = None) -> None:
+    def __init__(
+        self, num_perm: int = 128, bands: int = 32, rows: int = 4, max_bucket: Optional[int] = None
+    ) -> None:
         if min(num_perm, bands, rows) < 1 or bands * rows != num_perm:
             raise ValueError(f"bands * rows must equal num_perm: {bands} * {rows} != {num_perm}")
         self.num_perm = num_perm
@@ -88,8 +89,12 @@ class LSHIndex:
             raise ValueError(f"signature must have shape ({self.num_perm},), got {sig.shape}")
         raw = sig.astype(sig.dtype.newbyteorder("<")).tobytes()
         width = sig.dtype.itemsize * self.rows
-        return [hashlib.blake2b(band.to_bytes(4, "big") + raw[band * width:(band + 1) * width],
-                                digest_size=8).digest() for band in range(self.bands)]
+        return [
+            hashlib.blake2b(
+                band.to_bytes(4, "big") + raw[band * width : (band + 1) * width], digest_size=8
+            ).digest()
+            for band in range(self.bands)
+        ]
 
     def insert(self, doc_key: Hashable, signature: np.ndarray) -> None:
         """Add a document's signature to one bucket per band.

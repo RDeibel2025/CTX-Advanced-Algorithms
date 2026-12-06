@@ -5,6 +5,7 @@ The Week 15 submission for Blackboard.
 | File | What it is |
 |---|---|
 | `Deibel_CSC5300_Week15_Final_Report_Draft.pdf` | The final report draft (12 pages), with the project-folder URL as literal text on page 1 and every figure embedded. It is a copy of `FinalProject/docs/final_report_draft.pdf`. |
+| `Deibel_CSC5300_Week15_Draft_Presentation.pptx` | The 12-slide draft presentation. It is a copy of `FinalProject/slides/draft_presentation.pptx`. |
 
 No ZIP. The deliverables are in the public repository at
 <https://github.com/RDeibel2025/CTX-Advanced-Algorithms>, in the

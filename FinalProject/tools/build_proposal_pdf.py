@@ -43,9 +43,11 @@ BANNER = (
 )
 #: Larger figures than md_to_pdf's default cap, so the diagram and charts stay
 #: legible in print; paragraphs and list items are not split across pages.
-STYLE = ("<style>img { max-height: 3.0in; } img[alt=\"Pipeline architecture\"] { max-height: 4.6in; } "
-         "table { font-size: 8.2pt; } "
-         "p, li { break-inside: avoid; orphans: 2; widows: 2; } p:has(+ ul) { break-after: avoid; }</style>")
+STYLE = (
+    '<style>img { max-height: 3.0in; } img[alt="Pipeline architecture"] { max-height: 4.6in; } '
+    "table { font-size: 8.2pt; } "
+    "p, li { break-inside: avoid; orphans: 2; widows: 2; } p:has(+ ul) { break-after: avoid; }</style>"
+)
 
 
 #: Spans kept on one line in the PDF only (the Markdown keeps ordinary spaces):
@@ -110,7 +112,11 @@ def main() -> int:
     with open(STAGED, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines))
     try:
-        subprocess.run([sys.executable, MD_TO_PDF, STAGED, OUT_PDF, "--title", TITLE], check=True, cwd=REPO_ROOT)
+        subprocess.run(
+            [sys.executable, MD_TO_PDF, STAGED, OUT_PDF, "--title", TITLE],
+            check=True,
+            cwd=REPO_ROOT,
+        )
     finally:
         if os.path.exists(STAGED):
             os.remove(STAGED)
