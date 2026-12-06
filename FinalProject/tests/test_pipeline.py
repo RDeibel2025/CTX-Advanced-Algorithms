@@ -3,10 +3,10 @@
 import logging
 import random
 
-from neardup.ingest import Document
-from neardup.metrics import precision_recall
-from neardup.pipeline import STAGES, NearDupPipeline
-from neardup.verify import brute_force_pairs
+from utils.ingest import Document
+from utils.metrics import precision_recall
+from algorithms.pipeline import STAGES, NearDupPipeline
+from algorithms.verify import brute_force_pairs
 
 
 def handmade_corpus(seed=3, n_base=40):
@@ -71,7 +71,7 @@ def test_cluster_ids_and_bad_banding():
 
 
 def test_on_a_60_document_synthetic_corpus():
-    from neardup.synthetic import generate_corpus
+    from utils.synthetic import generate_corpus
 
     docs = generate_corpus(n_base=37, dup_fraction=0.25, seed=2)   # exactly 60 documents
     assert len(docs) == 60

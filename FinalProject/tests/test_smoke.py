@@ -4,16 +4,15 @@ import os
 import subprocess
 import sys
 
-from neardup.cli import main
-from neardup.ingest import load_tsv
-from neardup.synthetic import generate_corpus
+from main import main
+from utils.ingest import load_tsv
+from utils.synthetic import generate_corpus
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def cli(*args, cwd):
-    env = dict(os.environ, PYTHONPATH=os.path.join(PROJECT, "src"))
-    return subprocess.run([sys.executable, "-m", "neardup.cli", *args], cwd=cwd, env=env,
+    return subprocess.run([sys.executable, os.path.join(PROJECT, "src", "main.py"), *args], cwd=cwd,
                           capture_output=True, text=True)
 
 
@@ -47,10 +46,10 @@ def test_generator_is_seeded_and_ids_hide_variants():
 def test_bench_quick_writes_csvs_and_figures(tmp_path):
     import csv
 
-    from neardup.bench import COLUMNS
+    from utils.early_benchmark import COLUMNS
 
     out = tmp_path / "early_benchmark.csv"
-    assert main(["bench", "--out", str(out), "--quick"]) == 0
+    assert main(["early-bench", "--out", str(out), "--quick"]) == 0
     with open(out, encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     assert list(rows[0].keys()) == COLUMNS

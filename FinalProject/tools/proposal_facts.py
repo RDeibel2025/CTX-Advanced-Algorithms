@@ -27,10 +27,10 @@ import pandas as pd
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, "src"))
 
-from neardup.ingest import load_tsv  # noqa: E402
-from neardup.lsh import collision_probability, threshold  # noqa: E402
-from neardup.pipeline import NearDupPipeline  # noqa: E402
-from neardup.verify import brute_force_pairs  # noqa: E402
+from utils.ingest import load_tsv  # noqa: E402
+from algorithms.lsh import collision_probability, threshold  # noqa: E402
+from algorithms.pipeline import NearDupPipeline  # noqa: E402
+from algorithms.verify import brute_force_pairs  # noqa: E402
 
 
 def sig(x: float, digits: int = 3) -> str:
@@ -48,9 +48,9 @@ def header(title: str) -> None:
 
 
 def main() -> int:
-    bench = pd.read_csv(os.path.join(HERE, "results", "early_benchmark.csv"))
-    scurve = pd.read_csv(os.path.join(HERE, "results", "s_curve.csv"))
-    memory = pd.read_csv(os.path.join(HERE, "results", "memory_per_document.csv"))
+    bench = pd.read_csv(os.path.join(HERE, "results", "week14_snapshot", "early_benchmark.csv"))
+    scurve = pd.read_csv(os.path.join(HERE, "results", "week14_snapshot", "s_curve.csv"))
+    memory = pd.read_csv(os.path.join(HERE, "results", "week14_snapshot", "memory_per_document.csv"))
 
     header("1. Early benchmark rows")
     for _, r in bench.iterrows():

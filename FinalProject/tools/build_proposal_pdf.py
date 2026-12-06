@@ -93,7 +93,8 @@ def page_count(path: str) -> int:
 
 
 def main() -> int:
-    subprocess.run([sys.executable, DIAGRAM], check=True, cwd=PROJECT)
+    # The proposal is frozen at its Week 14 state: it embeds docs/architecture_week14.png, so the
+    # Week 15 diagram script (DIAGRAM) is not re-run here.
     with open(SOURCE, encoding="utf-8") as handle:
         text = handle.read()
     dashes = re.findall("[–—]", text)

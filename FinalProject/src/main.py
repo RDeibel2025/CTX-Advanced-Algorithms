@@ -1,10 +1,10 @@
-"""Command-line interface: ``python -m neardup.cli generate|run|bench``.
+"""Entry point: ``python src/main.py generate|run|early-bench``.
 
-Run from ``FinalProject/`` with ``PYTHONPATH=src``::
+Run from ``FinalProject/``::
 
-    python -m neardup.cli generate --out data/synthetic_corpus.tsv --n-base 400 --seed 42
-    python -m neardup.cli run --corpus data/synthetic_corpus.tsv --bands 32 --rows 4 --threshold 0.7
-    python -m neardup.cli bench --out results/early_benchmark.csv
+    python src/main.py generate --out data/synthetic_corpus.tsv --n-base 400 --seed 42
+    python src/main.py run --corpus data/synthetic_corpus.tsv --bands 32 --rows 4 --threshold 0.7
+    python src/main.py early-bench --out results/week14_snapshot/early_benchmark.csv
 
 Author:
     Robert Deibel - CSC 5300 Advanced Algorithms, Concordia University Texas.
@@ -17,11 +17,15 @@ import os
 import sys
 from typing import List, Optional
 
-from neardup.ingest import load_tsv
-from neardup.logging_setup import get_logger
-from neardup.metrics import reduction_ratio
-from neardup.pipeline import NearDupPipeline
-from neardup.synthetic import generate_corpus, write_tsv
+SRC = os.path.dirname(os.path.abspath(__file__))
+if SRC not in sys.path:  # so the packages import however main.py is started
+    sys.path.insert(0, SRC)
+
+from algorithms.pipeline import NearDupPipeline  # noqa: E402
+from utils.ingest import load_tsv  # noqa: E402
+from utils.logging_setup import get_logger  # noqa: E402
+from utils.metrics import reduction_ratio  # noqa: E402
+from utils.synthetic import generate_corpus, write_tsv  # noqa: E402
 
 
 def _generate(args: argparse.Namespace) -> int:
@@ -55,14 +59,14 @@ def _run(args: argparse.Namespace) -> int:
 
 
 def _bench(args: argparse.Namespace) -> int:
-    from neardup.bench import run_benchmark  # imported here: matplotlib is only needed for bench
+    from utils.early_benchmark import run_benchmark  # imported here: matplotlib is only needed here
     run_benchmark(out_csv=args.out, seed=args.seed, quick=args.quick)
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser with the three subcommands."""
-    parser = argparse.ArgumentParser(prog="python -m neardup.cli",
+    parser = argparse.ArgumentParser(prog="python src/main.py",
                                      description="Near-duplicate detection with MinHash, LSH and exact verification.")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -85,8 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--log-level", default="INFO", type=str.upper, choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     r.set_defaults(func=_run)
 
-    b = sub.add_parser("bench", help="write the early benchmark CSV and figures")
-    b.add_argument("--out", default="results/early_benchmark.csv")
+    b = sub.add_parser("early-bench", help="re-run the Week 14 early benchmark (CSV and figures)")
+    b.add_argument("--out", default="results/week14_snapshot/early_benchmark.csv")
     b.add_argument("--seed", type=int, default=42)
     b.add_argument("--quick", action="store_true", help="tiny sizes, for a smoke test")
     b.set_defaults(func=_bench)

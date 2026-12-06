@@ -37,13 +37,13 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from neardup.ingest import Document
-from neardup.lsh import collision_probability
-from neardup.metrics import precision_recall, reduction_ratio
-from neardup.minhash import MinHasher
-from neardup.pipeline import NearDupPipeline
-from neardup.synthetic import generate_corpus
-from neardup.verify import brute_force_pairs
+from utils.ingest import Document
+from algorithms.lsh import collision_probability
+from utils.metrics import precision_recall, reduction_ratio
+from algorithms.minhash import MinHasher
+from algorithms.pipeline import NearDupPipeline
+from utils.synthetic import generate_corpus
+from algorithms.verify import brute_force_pairs
 
 COLUMNS = ["n_docs", "method", "seconds", "candidates", "true_pairs", "found_pairs", "precision", "recall",
            "reduction_ratio", "peak_kib", "notes"]
@@ -194,8 +194,8 @@ def memory_rows(seed: int = 42, n_base: int = 400) -> List[Dict[str, object]]:
     docs = generate_corpus(n_base=n_base, seed=seed)
     pipe = NearDupPipeline(k=K, seed=seed, logger=_quiet_logger())
     texts = [d.text for d in docs]                       # allocated before tracing starts
-    from neardup.ingest import normalize
-    from neardup.shingling import shingles
+    from utils.ingest import normalize
+    from algorithms.shingling import shingles
     tokens = [normalize(t) for t in texts]
     tracemalloc.start()
     try:
@@ -240,7 +240,7 @@ def run_benchmark(out_csv: str = "results/early_benchmark.csv", seed: int = 42, 
     print("=== memory per document ===", flush=True)
     mrows = memory_rows(seed=seed, n_base=sizes[-1] if quick else 400)
     write_rows(os.path.join(out_dir, "memory_per_document.csv"), mrows, list(mrows[0].keys()))
-    from neardup import figures
+    from utils import plotting as figures
     figures.draw_all(out_csv, s_csv, out_dir)
     print(f"wrote {out_csv}, {s_csv}, memory_per_document.csv and 3 figures in {time.perf_counter() - start:.1f} s",
           flush=True)

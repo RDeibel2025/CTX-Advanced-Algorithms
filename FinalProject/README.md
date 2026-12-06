@@ -52,15 +52,15 @@ cd FinalProject
 ```
 
 ```bash
-PYTHONPATH=src python -m neardup.cli generate --out data/synthetic_corpus.tsv --n-base 400 --seed 42
+python src/main.py generate --out data/synthetic_corpus.tsv --n-base 400 --seed 42
 ```
 
 ```bash
-PYTHONPATH=src python -m neardup.cli run --corpus data/synthetic_corpus.tsv --bands 32 --rows 4 --threshold 0.7
+python src/main.py run --corpus data/synthetic_corpus.tsv --bands 32 --rows 4 --threshold 0.7
 ```
 
 ```bash
-PYTHONPATH=src python -m neardup.cli bench --out results/early_benchmark.csv
+python src/main.py bench --out results/early_benchmark.csv
 ```
 
 - `generate` writes a seeded synthetic corpus (the committed `data/synthetic_corpus.tsv`, 581 documents).

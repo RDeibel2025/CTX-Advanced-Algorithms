@@ -16,13 +16,13 @@ import tracemalloc
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Set
 
-from neardup.clusters import UnionFind
-from neardup.ingest import Document, normalize
-from neardup.logging_setup import get_logger
-from neardup.lsh import LSHIndex
-from neardup.minhash import MinHasher
-from neardup.shingling import shingles
-from neardup.verify import Pair, verify_pairs
+from data_structures.union_find import UnionFind
+from utils.ingest import Document, normalize
+from utils.logging_setup import get_logger
+from algorithms.lsh import LSHIndex
+from algorithms.minhash import MinHasher
+from algorithms.shingling import shingles
+from algorithms.verify import Pair, verify_pairs
 
 STAGES = ("shingle", "sign", "index", "verify", "cluster")
 

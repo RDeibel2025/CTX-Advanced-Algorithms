@@ -4,8 +4,8 @@ import logging
 
 import pytest
 
-from neardup.ingest import Document, load_tsv, normalize
-from neardup.logging_setup import FORMAT, get_logger
+from utils.ingest import Document, load_tsv, normalize
+from utils.logging_setup import FORMAT, get_logger
 
 
 def write(tmp_path, text):

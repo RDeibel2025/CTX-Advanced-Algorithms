@@ -7,8 +7,8 @@ import sys
 import numpy as np
 import pytest
 
-from neardup.minhash import MinHasher
-from neardup.shingling import shingle_hash, shingles
+from algorithms.minhash import MinHasher
+from algorithms.shingling import shingle_hash, shingles
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 
@@ -37,7 +37,7 @@ def test_repeated_windows_collapse():
 
 def test_hash_is_the_same_in_another_process():
     code = ("import sys; sys.path.insert(0, sys.argv[1]); "
-            "from neardup.shingling import shingle_hash; print(shingle_hash(['near', 'duplicate', 'test']))")
+            "from algorithms.shingling import shingle_hash; print(shingle_hash(['near', 'duplicate', 'test']))")
     env = dict(os.environ, PYTHONHASHSEED="12345")
     out = subprocess.run([sys.executable, "-c", code, SRC], capture_output=True, text=True, env=env, check=True)
     assert int(out.stdout.strip()) == shingle_hash(["near", "duplicate", "test"])

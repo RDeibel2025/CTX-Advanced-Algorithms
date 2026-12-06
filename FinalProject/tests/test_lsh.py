@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from neardup.lsh import LSHIndex, collision_probability, threshold
-from neardup.minhash import MinHasher
+from algorithms.lsh import LSHIndex, collision_probability, threshold
+from algorithms.minhash import MinHasher
 
 
 def test_threshold_anchors():

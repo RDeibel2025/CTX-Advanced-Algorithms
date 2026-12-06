@@ -1,7 +1,7 @@
 """Shared pytest setup: put ``FinalProject/src`` on ``sys.path``.
 
 This lets a bare ``pytest -q`` run from ``FinalProject/`` import the
-``neardup`` package without installing it or setting ``PYTHONPATH``.
+``algorithms``, ``data_structures`` and ``utils`` packages without installing it or setting ``PYTHONPATH``.
 """
 
 import os

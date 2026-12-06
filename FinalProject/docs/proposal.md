@@ -108,7 +108,7 @@ The expected scalability challenges are:
 
 ## 6. Architecture Diagram
 
-![Pipeline architecture](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/docs/architecture.png)
+![Pipeline architecture](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/docs/architecture_week14.png)
 
 Each box names the module that implements it: cheap, approximate stages in blue, exact stages in green, and input, output and exact preprocessing in gray. The brute-force baseline reads the same shingle sets and feeds the metrics module, which compares found pairs with true pairs.
 
@@ -157,15 +157,15 @@ The first benchmark (`python -m neardup.cli bench`, `results/early_benchmark.csv
 | 581 | 168,490 | 0.632 | 0.319 | 168 | 36 | 1.00 | 49 | 0.861 |
 | 1,196 | 714,610 | 2.47 | 0.678 | 375 | 77 | 1.00 | 116 | 0.896 |
 
-![Runtime against corpus size](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/runtime_scaling.png)
+![Runtime against corpus size](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/week14_snapshot/runtime_scaling.png)
 
 LSH precision was 1.00 for every setting and size, as verification guarantees. Runtime grew with a log-log slope of 1.03 for LSH (32, 4) and 1.05 for (16, 8), against 1.80 for brute force over the same sizes. At 1,196 documents LSH (32, 4) verified 375 candidates, 0.0525% of all pairs (reduction ratio 0.999475), and ran 3.64 times faster than brute force, processing 1,764 documents per second against 484. At 145 documents brute force was still faster; LSH took 1.39 times as long there.
 
-![Candidates verified against recall](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/candidates_vs_recall.png)
+![Candidates verified against recall](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/week14_snapshot/candidates_vs_recall.png)
 
 The banding sweep at 1,196 documents shows the trade the proposal is built on. (64, 2) verified 644 candidates and (32, 4) verified 375, and both found all 77 true pairs. (16, 8), whose threshold of 0.707 sits on t, verified 116 candidates and found 69 of 77 (recall 0.896); (8, 16) verified 14 and found 13 (recall 0.169). Across the four sizes, (32, 4) kept recall at 1.00 while (16, 8) ranged from 0.636 to 0.896. Of the 375 candidates at (32, 4), 77 (a share of 0.205) were true pairs; the rest were removed by verification.
 
-![LSH s-curve](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/s_curve.png)
+![LSH s-curve](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/results/week14_snapshot/s_curve.png)
 
 The measured collision rates followed the formula: the largest difference was 0.046 for (32, 4), at J = 0.498 (measured 0.915, formula 0.869), and 0.019 for (16, 8), also at J = 0.498 (measured 0.040, formula 0.059), with 200 pairs per point. These are early results on synthetic data with 11 to 77 true pairs per corpus, so one missed pair moves recall by 1 to 9 percentage points; they support the design, not a final claim.
 

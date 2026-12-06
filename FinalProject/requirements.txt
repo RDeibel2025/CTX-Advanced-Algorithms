@@ -11,3 +11,10 @@ nbconvert==7.17.1
 ipykernel==7.3.0
 # Rebuilding docs/proposal.pdf (tools/build_proposal_pdf.py -> ../tools/md_to_pdf.py) also needs Google Chrome
 Markdown==3.10.3
+# Week 15: YAML config, the 20 Newsgroups loader and the slide deck
+PyYAML==6.0.3
+scikit-learn==1.9.0
+python-pptx==1.0.2
+# dev
+black==26.12.0
+isort==9.0.2

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from neardup.minhash import P, MinHasher, _mulmod, reference_signature
+from algorithms.minhash import P, MinHasher, _mulmod, reference_signature
 
 
 def random_sets(count=20, seed=7):

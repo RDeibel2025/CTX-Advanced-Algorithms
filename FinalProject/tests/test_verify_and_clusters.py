@@ -2,11 +2,11 @@
 
 import pytest
 
-from neardup.clusters import UnionFind
-from neardup.ingest import Document, normalize
-from neardup.metrics import precision_recall, reduction_ratio
-from neardup.shingling import shingles
-from neardup.verify import brute_force_pairs, jaccard, verify_pairs
+from data_structures.union_find import UnionFind
+from utils.ingest import Document, normalize
+from utils.metrics import precision_recall, reduction_ratio
+from algorithms.shingling import shingles
+from algorithms.verify import brute_force_pairs, jaccard, verify_pairs
 
 
 def test_jaccard_values():

@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from neardup.lsh import collision_probability, threshold  # noqa: E402
+from algorithms.lsh import collision_probability, threshold  # noqa: E402
 
 DPI = 150
 plt.rcParams.update({"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11, "legend.fontsize": 10})

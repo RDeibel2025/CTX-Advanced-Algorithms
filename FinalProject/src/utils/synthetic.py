@@ -26,7 +26,7 @@ from typing import List, Sequence, Tuple
 
 import numpy as np
 
-from neardup.ingest import Document
+from utils.ingest import Document
 
 _ONSETS = ("b", "d", "f", "g", "k", "l", "m", "n", "p", "r", "s", "t", "v", "z", "h", "j", "w")
 _VOWELS = ("a", "e", "i", "o", "u")

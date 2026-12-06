@@ -88,3 +88,17 @@ FINAL_PROJECT_BUILD_SPEC.md
 !FinalProject/results/*.csv
 !FinalProject/data/
 !FinalProject/data/*.tsv
+
+# Week 15 build specification - working document, not part of the submission
+WEEK15_BUILD_SPEC.md
+# Week 15 capstone results and tables are graded evidence; the dataset cache is not committed
+!FinalProject/results/raw/
+!FinalProject/results/raw/*.csv
+!FinalProject/results/processed/
+!FinalProject/results/processed/*.csv
+!FinalProject/analysis/tables/
+!FinalProject/analysis/tables/*.csv
+!FinalProject/results/week14_snapshot/
+!FinalProject/results/week14_snapshot/*.csv
+FinalProject/data/cache/
+*.log
