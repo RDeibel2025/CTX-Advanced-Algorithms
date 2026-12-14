@@ -103,3 +103,7 @@ WEEK15_BUILD_SPEC.md
 FinalProject/data/cache/
 *.log
 FinalProject/results/quick/
+
+WEEK16_BUILD_SPEC.md
+!FinalProject/results/processed/*.json
+!FinalProject/results/plots/

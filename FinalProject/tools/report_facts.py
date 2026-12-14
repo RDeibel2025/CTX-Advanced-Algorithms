@@ -325,6 +325,38 @@ def test_count(project: str = PROJECT) -> int:
     return int(match.group(1))
 
 
+def test_counts_by_file(project: str = PROJECT) -> Dict[str, int]:
+    """Tests collected per file, for example ``{"test_correctness.py": 91, ...}``."""
+    out = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    counts: Dict[str, int] = {}
+    for line in out.splitlines():
+        if "::" in line:
+            name = os.path.basename(line.split("::", 1)[0])
+            counts[name] = counts.get(name, 0) + 1
+    return counts
+
+
+def deck_facts(project: str = PROJECT) -> Facts:
+    """Everything the slides and the final report quote: measured facts, formula facts and test counts."""
+    f = facts(project)
+    f.update(design_facts())
+    n = f.get("E1_nmax", 50000)
+    f["all_pairs_nmax"] = n * (n - 1) // 2
+    f["all_pairs_1m"] = 10**6 * (10**6 - 1) // 2
+    by_file = test_counts_by_file(project)
+    f["tests_total"] = sum(by_file.values())
+    for name, count in by_file.items():
+        f[f"tests_{name[:-3]}"] = count
+    f["tests_files"] = len(by_file)
+    return f
+
+
 def summary_markdown(project: str = PROJECT) -> str:
     """The text of ``results/summary.md``: environment, one paragraph and table per experiment, caps, failures."""
     f = facts(project)
