@@ -1142,3 +1142,53 @@ reproduced verbatim without attribution.
 
 The 19 sources in `FinalProject/docs/references.bib`, the Week 15 build specification, and the NumPy, pandas,
 matplotlib, scikit-learn, PyYAML, python-pptx, pytest and Jupyter documentation.
+
+---
+
+# Week 16 - Final Project: Capstone Completion (near-duplicate document detection)
+
+## Tools used
+
+**Anthropic Claude**, in two ways this week:
+
+- **Claude (Cowork)** wrote the build specification for this week.
+- **Claude Code**, the command-line agent run locally, wrote the code, ran the additional experiments and wrote the
+  report, slide and speaker-script text from that specification. Some sections of the report were drafted by Claude
+  Code subagents and checked by other subagents against the code and the result files before Claude Code assembled
+  them.
+
+## How it was used
+
+Claude Code wrote the final slide deck and its speaker script, the final technical report and its build script
+(including the BibTeX-to-APA reference generator), the threshold-sweep and stage-ablation experiments E7 and E8, the
+stress tests, the PNG and PDF plot copies and JSON tables, the rewritten results summary, the reproducibility script
+and the README. A Claude Code subagent fact-checked the speaker script against the result files, the code and the
+Bayardo et al. (2007) paper; its corrections were applied before the deck was published. I reviewed the work.
+
+## What was AI-generated
+
+| File | Status |
+|---|---|
+| `FinalProject/slides/build_final_slides.py`, `final_presentation.pptx`, `speaker_script.md` | AI-drafted, reviewed by me |
+| `FinalProject/docs/final_report.src.md` (and the built `.md` and `.pdf`) | AI-drafted, reviewed by me |
+| `FinalProject/src/`, `FinalProject/tests/test_stress.py`, `FinalProject/tools/` | AI-drafted, reviewed by me |
+| `FinalProject/results/summary.md`, `FinalProject/README.md`, `FinalProject/tools/reproduce.sh` | AI-drafted, reviewed by me |
+| The build specification | drafted by Claude (Cowork) |
+| Git commit messages | AI-drafted |
+
+## What was *not* AI-generated
+
+**The measurements.** Every number comes from running the experiments on my machine with seed 42; E1-E6 are the
+Week 15 runs, and E7 and E8 were run this week. The report, the summary, the slides and the README take their numbers
+from the result files through `FinalProject/tools/report_facts.py`. The recorded presentation and the signed
+integrity statement are mine and are not in the repository.
+
+## Direct quotation
+
+**None.** No text produced by the AI tools is presented as a quotation from a source, and no text from any source is
+reproduced verbatim without attribution.
+
+## Sources other than AI
+
+The 19 sources in `FinalProject/docs/references.bib`, the Week 16 build specification, and the documentation of the
+libraries listed in `FinalProject/requirements.txt`.

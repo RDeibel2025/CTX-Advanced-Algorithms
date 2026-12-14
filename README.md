@@ -22,6 +22,7 @@ Repository: <https://github.com/RDeibel2025/CTX-Advanced-Algorithms>
 | 13 | Advanced Data Structures | [`analysis/week13_report.md`](analysis/week13_report.md) |
 | 14 | Final Project: Capstone Launch | [`FinalProject/`](FinalProject/) · [`FinalProject/docs/proposal.pdf`](FinalProject/docs/proposal.pdf) |
 | 15 | Final Project: Development | [`FinalProject/`](FinalProject/) · [`FinalProject/docs/final_report_draft.pdf`](FinalProject/docs/final_report_draft.pdf) · [`FinalProject/slides/draft_presentation.pptx`](FinalProject/slides/draft_presentation.pptx) |
+| 16 | Final Project: Capstone Completion | [`FinalProject/`](FinalProject/) · [`FinalProject/docs/final_report.pdf`](FinalProject/docs/final_report.pdf) · [`FinalProject/slides/final_presentation.pptx`](FinalProject/slides/final_presentation.pptx) |
 
 ---
 
