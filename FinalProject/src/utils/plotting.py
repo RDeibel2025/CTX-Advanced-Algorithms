@@ -144,7 +144,7 @@ def draw_all(bench_csv: str, s_csv: str, out_dir: str) -> None:
 
 
 # --------------------------------------------------------------------------------------------------
-# Week 15 experiment charts (E1-E6), drawn from results/processed/*.csv by ``python src/main.py report``.
+# Experiment charts (E1-E8), drawn from results/processed/*.csv by ``python src/main.py report``.
 # --------------------------------------------------------------------------------------------------
 
 METHOD_STYLE = {
@@ -154,6 +154,7 @@ METHOD_STYLE = {
     "simhash": dict(color="#ff7f0e", marker="^", linestyle="-", label="SimHash (k = 3 bits)"),
 }
 STAGE_COLORS = {
+    "prefilter_s": "#8c564b",
     "shingle_s": "#9e9e9e",
     "sign_s": "#1f77b4",
     "index_s": "#ff7f0e",
@@ -161,6 +162,7 @@ STAGE_COLORS = {
     "cluster_s": "#9467bd",
 }
 STAGE_LABELS = {
+    "prefilter_s": "Bloom stage",
     "shingle_s": "shingle",
     "sign_s": "sign",
     "index_s": "index / candidates",
@@ -186,7 +188,7 @@ def _save(fig: "plt.Figure", path: str) -> str:
         os.makedirs(PLOTS_DIR, exist_ok=True)
         stem = os.path.splitext(os.path.basename(path))[0]
         fig.savefig(os.path.join(PLOTS_DIR, stem + ".png"), dpi=DPI)
-        fig.savefig(os.path.join(PLOTS_DIR, stem + ".pdf"))
+        fig.savefig(os.path.join(PLOTS_DIR, stem + ".pdf"), metadata={"CreationDate": None})
     plt.close(fig)
     return path
 
@@ -265,6 +267,8 @@ def e1_stages(e1: pd.DataFrame, path: str) -> str:
     fig, ax = plt.subplots(figsize=(7.5, 4.0))
     left = np.zeros(len(methods))
     for col, color in STAGE_COLORS.items():
+        if f"{col}_median" not in g.columns:
+            continue
         values = np.array([g.loc[m, f"{col}_median"] for m in methods])
         ax.barh(
             [METHOD_STYLE[m]["label"] for m in methods],
@@ -450,6 +454,8 @@ def e4_time(e4: pd.DataFrame, path: str) -> str:
         x = np.arange(len(g))
         bottom = np.zeros(len(g))
         for col, color in STAGE_COLORS.items():
+            if f"{col}_median" not in g.columns:
+                continue
             values = g[f"{col}_median"].to_numpy()
             ax.bar(x, values, bottom=bottom, color=color, width=0.6, label=STAGE_LABELS[col])
             bottom += values
@@ -566,13 +572,28 @@ def e7_threshold_sweep(e7: pd.DataFrame, path: str) -> str:
         (exact, METHOD_STYLE["prefix"], "prefix filter (exact)"),
         (lsh, METHOD_STYLE["lsh"], "MinHash-LSH, banding matched to t"),
     ):
-        yerr = [g.after_shingle_s_median - g.after_shingle_s_min, g.after_shingle_s_max - g.after_shingle_s_median]
-        ax.errorbar(g.threshold, g.after_shingle_s_median, yerr=yerr, capsize=3, linewidth=1.8, markersize=6,
-                    **{**style, "label": label})
+        yerr = [
+            g.after_shingle_s_median - g.after_shingle_s_min,
+            g.after_shingle_s_max - g.after_shingle_s_median,
+        ]
+        ax.errorbar(
+            g.threshold,
+            g.after_shingle_s_median,
+            yerr=yerr,
+            capsize=3,
+            linewidth=1.8,
+            markersize=6,
+            **{**style, "label": label},
+        )
     for _, row in lsh.iterrows():
-        ax.annotate(f"({int(row.bands)}, {int(row.rows)})\nrecall {row.recall:.2f}",
-                    (row.threshold, row.after_shingle_s_median), textcoords="offset points", xytext=(0, 10),
-                    ha="center", fontsize=8)
+        ax.annotate(
+            f"({int(row.bands)}, {int(row.rows)})\nrecall {row.recall:.2f}",
+            (row.threshold, row.after_shingle_s_median),
+            textcoords="offset points",
+            xytext=(0, 10),
+            ha="center",
+            fontsize=8,
+        )
     ax.set_xlabel("Jaccard threshold t")
     ax.set_ylabel("Seconds after shingling (median of 3)")
     ax.set_title(f"E7: exact join vs LSH across thresholds (n = {int(e7.n.iloc[0]):,})")
@@ -586,18 +607,24 @@ def e8_stage_ablation(e8: pd.DataFrame, path: str) -> str:
     """E8: median seconds per LSH variant (Bloom stage, bucket cap), split by stage, with recall."""
     fig, ax = plt.subplots(figsize=(7.5, 4.4))
     labels = {
-        m: m.replace("lsh_bloom_cap_", "Bloom + cap ").replace("lsh_cap_", "cap ").replace(
-            "lsh_bloom", "Bloom stage").replace("lsh", "LSH only")
+        m: m.replace("lsh_bloom_cap_", "Bloom + cap ")
+        .replace("lsh_cap_", "cap ")
+        .replace("lsh_bloom", "Bloom stage")
+        .replace("lsh", "LSH only")
         for m in e8.method
     }
     x = np.arange(len(e8))
     bottom = np.zeros(len(e8))
     for col, color in STAGE_COLORS.items():
+        if f"{col}_median" not in e8.columns:
+            continue
         values = e8[f"{col}_median"].to_numpy()
         ax.bar(x, values, bottom=bottom, color=color, width=0.6, label=STAGE_LABELS[col])
         bottom += values
     for xi, (total, rec) in enumerate(zip(bottom, e8.recall)):
-        ax.text(xi, total, f"{total:.1f} s\nrecall {rec:.3f}", ha="center", va="bottom", fontsize=8.5)
+        ax.text(
+            xi, total, f"{total:.1f} s\nrecall {rec:.3f}", ha="center", va="bottom", fontsize=8.5
+        )
     ax.set_xticks(x)
     ax.set_xticklabels([labels[m] for m in e8.method], fontsize=9)
     ax.set_ylim(0, bottom.max() * 1.3)
@@ -609,7 +636,7 @@ def e8_stage_ablation(e8: pd.DataFrame, path: str) -> str:
 
 
 def draw_experiment_charts(processed: str, charts: str, config: dict) -> list:
-    """Draw every E1-E6 chart whose processed CSV exists; return the written paths."""
+    """Draw every E1-E8 chart whose processed CSV exists; return the written paths."""
     os.makedirs(charts, exist_ok=True)
 
     def read(name: str) -> pd.DataFrame:

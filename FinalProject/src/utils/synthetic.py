@@ -12,7 +12,8 @@ or deleting it (one third each). The final list is shuffled and given ids
 are variants.
 
 The planted labels are never used as ground truth: recall is always
-measured against :func:`neardup.verify.brute_force_pairs`, because an
+measured against the exact pair set (brute force, or the prefix-filter join
+in :mod:`algorithms.prefix_filter`, which returns the same pairs), because an
 edited variant can fall below the similarity threshold and two documents
 that were not planted together can still be similar.
 

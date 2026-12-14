@@ -97,7 +97,7 @@ def main() -> str:
 
     xs4 = [1.6, 4.55, 7.45, 10.4]
     box(ax, xs4[0], row4, w2, h, "Synthetic generator", "seeded corpus with\nplanted variants", "synthetic.py", SIDE)
-    box(ax, xs4[1], row4, w2, h, "Experiments E1-E6", "trials, caps, ground truth\nfrom the prefix filter",
+    box(ax, xs4[1], row4, w2, h, "Experiments E1-E8", "trials, caps, ground truth\nfrom the prefix filter",
         "experiments.py", SIDE)
     box(ax, xs4[2], row4, w2, h, "Metrics + memory", "recall, precision;\ntracemalloc peaks",
         "metrics.py, memory.py", SIDE)

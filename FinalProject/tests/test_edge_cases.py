@@ -97,7 +97,8 @@ def test_signature_shape_checked():
 
 
 def test_prefix_length_and_thresholds():
-    assert prefix_length(10, 0.7) == 4  # 0.7 * 10 is 7.000000000000001 in floating point
+    assert prefix_length(10, 0.7) == 4
+    assert prefix_length(100, 0.07) == 94  # 0.07 * 100 is 7.000000000000001; the tolerance keeps 94
     assert prefix_length(0, 0.7) == 0
     assert prefix_length(5, 1.0) == 1
     sets = [{1, 2}, {1, 2}, set(), set(), {3}]

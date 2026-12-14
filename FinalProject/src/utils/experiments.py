@@ -1,4 +1,4 @@
-"""Experiments E1-E6 (``python src/main.py experiments``): raw rows, processed rows and caps.
+"""Experiments E1-E8 (``python src/main.py experiments``): raw rows, processed rows and caps.
 
 Every experiment takes its sizes, seeds and trials from the configuration.
 Each timed setting runs ``experiments.trials`` times; the processed CSVs keep
@@ -48,7 +48,16 @@ from utils.ingest import Document
 from utils.memory import retained_kib
 
 EXPERIMENTS = ("E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8")
-TIME_COLUMNS = ("seconds", "shingle_s", "sign_s", "index_s", "verify_s", "cluster_s", "after_shingle_s")
+TIME_COLUMNS = (
+    "seconds",
+    "prefilter_s",
+    "shingle_s",
+    "sign_s",
+    "index_s",
+    "verify_s",
+    "cluster_s",
+    "after_shingle_s",
+)
 PairSet = Set[Tuple[int, int]]
 
 LOG = logging.getLogger("experiments")
@@ -217,9 +226,16 @@ class Runner:
 
     @staticmethod
     def stage_row(result: PipelineResult, shingle_s: float) -> Dict[str, Any]:
-        """Time columns of one run: shingling plus the method's own stages."""
+        """Time columns of one run: the Bloom prefilter (if any), shingling and the method's own stages.
+
+        Before Week 16 the prefilter time was left out, so the Bloom variant of E5 (run in Week 15) understates
+        its total; E8 was run with this fix.
+        """
         s = result.stage_seconds
         row = {
+            "prefilter_s": s.get(
+                "prefilter", 0.0
+            ),  # normalization + Bloom stage (exact_prefilter only)
             "shingle_s": shingle_s,
             "sign_s": s.get("sign", 0.0),
             "index_s": s.get("index", 0.0),
@@ -741,7 +757,6 @@ class Runner:
             self.drop("synthetic", n)
         return rows
 
-
     # ---------------------------------------------------------------- E7
     @staticmethod
     def matched_banding(t: float, num_perm: int = 128) -> Tuple[int, int]:
@@ -831,7 +846,13 @@ class Runner:
                 found = pair_set(result.pairs)
                 recall, precision = recall_precision(found, truth)
                 st = result.stats
-                row = {"experiment": "E8", "dataset": "synthetic", "n": n, "method": label, "trial": trial}
+                row = {
+                    "experiment": "E8",
+                    "dataset": "synthetic",
+                    "n": n,
+                    "method": label,
+                    "trial": trial,
+                }
                 row.update(self.stage_row(result, result.stage_seconds.get("shingle", 0.0)))
                 row.update(
                     candidates=result.num_candidates,
@@ -846,7 +867,11 @@ class Runner:
                 )
                 rows.append(row)
                 LOG.info(
-                    "E8 %-18s trial %d: %.2f s, recall %.4f", label, trial, row["seconds"], recall or 0.0
+                    "E8 %-18s trial %d: %.2f s, recall %.4f",
+                    label,
+                    trial,
+                    row["seconds"],
+                    recall or 0.0,
                 )
         return rows
 
@@ -973,9 +998,7 @@ def run_experiments(
         Dominated by E1: O(n) per method per size for LSH and SimHash, O(n^2)
         for brute force up to its cap.
     """
-    chosen = [
-        e for e in EXPERIMENTS if (not only or e in only) and e in config["experiments"]
-    ]
+    chosen = [e for e in EXPERIMENTS if (not only or e in only) and e in config["experiments"]]
     unknown = [e for e in (only or []) if e not in EXPERIMENTS]
     if unknown:
         raise ValueError(f"unknown experiments {unknown}; expected some of {EXPERIMENTS}")

@@ -18,9 +18,9 @@ Every number below is read from `results/processed/*.csv` by `tools/report_facts
 | seed | 42 |
 | trials | 3 |
 | cap_seconds | 60 |
-| run_at_utc | 2026-12-14 00:57 |
+| run_at_utc | 2026-12-14 01:20 |
 
-Wall time of the six main experiments E1-E6: 18.6 minutes (per experiment: E1 442 s, E3 158 s, E4 119 s, E5 204 s, E6 155 s, E2 37 s, E7 100 s, E8 85 s).
+Wall time of the six main experiments E1-E6: 18.6 minutes (per experiment: E1 442 s, E3 158 s, E4 119 s, E5 204 s, E6 155 s, E2 37 s, E7 100 s, E8 94 s).
 
 ## E1: scaling (synthetic)
 
@@ -140,14 +140,14 @@ Question: at which threshold does the cheap stage start to pay? At n = 10,000, f
 
 ## E8: stage ablation (synthetic)
 
-Question: what do the Bloom exact-duplicate stage and the bucket cap change? At n = 10,000, the four LSH variants differed in time by a factor of at most 1.07 and the lowest recall was 1.0000. The synthetic corpus has 0 exact copies and its largest bucket holds 4 documents, so neither stage had work to remove; their value shows only on inputs with many exact copies or skewed buckets (see the stress tests).
+Question: what do the Bloom exact-duplicate stage and the bucket cap change? At n = 10,000, the four LSH variants differed in time by a factor of at most 1.02 and the lowest recall was 1.0000. The synthetic corpus has 0 exact copies and its largest bucket holds 4 documents, so neither stage had work to remove; their value shows only on inputs with many exact copies or skewed buckets (see the stress tests).
 
 | variant | candidates | pairs | recall | largest bucket | skipped pairs | exact dups | median s | min s | max s |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| lsh | 2,562 | 517 | 1.0000 | 4 | 0 |  | 6.61 | 6.50 | 6.82 |
-| lsh_bloom | 2,562 | 517 | 1.0000 | 4 | 0 | 0 | 6.34 | 6.07 | 6.59 |
-| lsh_cap_100 | 2,562 | 517 | 1.0000 | 4 | 0 |  | 6.75 | 6.62 | 7.11 |
-| lsh_bloom_cap_100 | 2,562 | 517 | 1.0000 | 4 | 0 | 0 | 6.32 | 6.30 | 6.38 |
+| lsh | 2,562 | 517 | 1.0000 | 4 | 0 |  | 7.02 | 6.74 | 7.34 |
+| lsh_bloom | 2,562 | 517 | 1.0000 | 4 | 0 | 0 | 7.05 | 7.01 | 7.19 |
+| lsh_cap_100 | 2,562 | 517 | 1.0000 | 4 | 0 |  | 6.94 | 6.84 | 7.29 |
+| lsh_bloom_cap_100 | 2,562 | 517 | 1.0000 | 4 | 0 | 0 | 7.01 | 6.67 | 7.08 |
 
 ## Comparison to baselines
 

@@ -46,7 +46,7 @@ _EPS = 1e-9
 def prefix_length(size: int, threshold: float) -> int:
     """Return the prefix length ``size - ceil(t * size) + 1`` (at least 1, at most ``size``).
 
-    The tolerance keeps a product such as ``0.7 * 10 = 7.000000000000001``
+    The tolerance keeps a product such as ``0.07 * 100 = 7.000000000000001``
     from rounding the required overlap up, which would shorten the prefix and
     could lose a pair.
 

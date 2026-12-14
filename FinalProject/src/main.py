@@ -228,7 +228,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.set_defaults(func=_run)
 
     e = with_config(
-        sub.add_parser("experiments", help="run experiments E1-E6 and write raw and processed CSVs")
+        sub.add_parser("experiments", help="run experiments E1-E8 and write raw and processed CSVs")
     )
     e.add_argument("--only", default=None, help="comma-separated experiment ids, for example E1,E2")
     e.add_argument(
