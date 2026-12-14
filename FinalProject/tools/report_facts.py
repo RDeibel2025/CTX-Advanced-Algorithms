@@ -70,7 +70,8 @@ def facts(project: str = PROJECT) -> Facts:
     if len(env):
         f["env"] = dict(zip(env.key, env.value))
         for key, value in f["env"].items():
-            f[f"env_{key}"] = value
+            f[f"env_{key.replace('-', '_')}"] = value
+        f["env_sklearn"] = f["env"].get("scikit-learn")
     secs = d["experiment_seconds"]
     if len(secs):
         f["exp_seconds"] = dict(zip(secs.experiment, secs.seconds))
@@ -323,6 +324,9 @@ def facts(project: str = PROJECT) -> Facts:
         f["E6_sets_over_u64"] = f[f"E6_shingles_{nmax6}_kib"] / f[f"E6_u64_{nmax6}_kib"]
     if len(e5) and "E5_lsh_n" in f:
         f["E5_lsh_cand_per_pair"] = f["E5_lsh_candidates"] / f["E5_lsh_pairs"]
+        lsh_row = e5[e5.method == "lsh"].iloc[0]
+        f["E5_lsh_sign_s"] = float(lsh_row.sign_s_median)
+        f["E5_lsh_sign_share"] = float(lsh_row.sign_s_median / lsh_row.seconds_median)
         f["E5_lsh_after_shingle_s"] = f["E5_lsh_seconds_median"] - f["E5_lsh_shingle_s_median"]
         if "E5_lsh_bloom_bloom_false_positives" in f:
             new_posts = f["E5_lsh_bloom_n"] - f["E5_lsh_bloom_exact_duplicates"]
@@ -385,6 +389,25 @@ def test_counts_by_file(project: str = PROJECT) -> Dict[str, int]:
     return counts
 
 
+def time_tests(project: str = PROJECT) -> Dict[str, Any]:
+    """Run ``pytest -q`` once and record the counts and the wall time in ``results/raw/test_runtime.csv``."""
+    import time
+
+    t0 = time.perf_counter()
+    out = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q"], cwd=project, capture_output=True, text=True
+    ).stdout
+    seconds = time.perf_counter() - t0
+    found = {k: re.search(rf"(\d+) {k}", out) for k in ("passed", "skipped", "failed")}
+    row = {k: int(m.group(1)) if m else 0 for k, m in found.items()}
+    row["seconds"] = round(seconds, 1)
+    with open(
+        os.path.join(project, "results", "raw", "test_runtime.csv"), "w", encoding="utf-8"
+    ) as h:
+        h.write(",".join(row) + "\n" + ",".join(str(v) for v in row.values()) + "\n")
+    return row
+
+
 def deck_facts(project: str = PROJECT) -> Facts:
     """Everything the slides and the final report quote: measured facts, formula facts and test counts."""
     f = facts(project)
@@ -397,6 +420,13 @@ def deck_facts(project: str = PROJECT) -> Facts:
     for name, count in by_file.items():
         f[f"tests_{name[:-3]}"] = count
     f["tests_files"] = len(by_file)
+    runtime = os.path.join(project, "results", "raw", "test_runtime.csv")
+    if os.path.exists(runtime):
+        rt = pd.read_csv(runtime).iloc[0]
+        f["tests_passed"] = int(rt.passed)
+        f["tests_skipped"] = int(rt.skipped)
+        f["tests_failed"] = int(rt.failed)
+        f["tests_seconds"] = float(rt.seconds)
     return f
 
 
@@ -726,7 +756,13 @@ def readme_snapshot(project: str = PROJECT) -> str:
         f"- **E6 memory** (n = 50,000): shingle sets {f['E6_shingles_50000_kib']:.2f} KiB per document, uint64 "
         f"signatures {f['E6_u64_50000_kib']:.2f}, uint32 {f['E6_u32_50000_kib']:.2f}, SimHash "
         f"{f['E6_simhash_50000_kib']:.3f}.",
-        f"- **Run time:** all six experiments took {f['total_minutes']:.1f} minutes on the recorded machine "
+        f"- **E7 threshold sweep** (n = {f['E7_n']:,}, t from {f['E7_t_min']:.1f} to {f['E7_t_max']:.1f}): "
+        f"LSH with a matched banding took {f['E7_lsh_over_prefix_min']:.2f} to {f['E7_lsh_over_prefix_max']:.2f} "
+        f"times as long as the prefix filter after shingling, with recall {_r(f['E7_lsh_recall_min'])} to "
+        f"{_r(f['E7_lsh_recall_max'])}.",
+        f"- **E8 stage ablation** (n = {f['E8_n']:,}): the Bloom stage and the bucket cap changed the time by a "
+        f"factor of at most {f['E8_time_spread']:.2f}; recall {_r(f['E8_recall_min'])} in every variant.",
+        f"- **Run time:** E1-E6 took {f['total_minutes']:.1f} minutes on the recorded machine "
         f"({f['env_platform']}, {f['env_cpu_count']} cores).",
     ]
     return "\n".join([README_START, ""] + lines + ["", README_END])
@@ -749,6 +785,11 @@ def main(argv: Any = None) -> int:
     parser.add_argument(
         "--readme", action="store_true", help="also rewrite the results snapshot in README.md"
     )
+    parser.add_argument(
+        "--time-tests",
+        action="store_true",
+        help="run pytest once; write results/raw/test_runtime.csv",
+    )
     args = parser.parse_args(argv)
     f = facts()
     for key, value in f.items():
@@ -759,6 +800,8 @@ def main(argv: Any = None) -> int:
         print("wrote", write_summary(PROJECT, os.path.join(PROJECT, "results", "summary.md")))
     if args.readme:
         print("wrote", write_readme_snapshot(PROJECT))
+    if args.time_tests:
+        print("tests:", time_tests(PROJECT))
     return 0
 
 
