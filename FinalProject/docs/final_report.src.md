@@ -14,7 +14,7 @@
 
 ## 1. Abstract
 
-Near-duplicate detection must report every document pair whose shingle sets reach a Jaccard threshold, and comparing all pairs is quadratic. The thesis is that a cheap stage decides where an exact stage spends its time. Here, 128-value MinHash signatures of hashed 5-word shingles, banded with (b, r) = (32, 4), propose candidate pairs, exact Jaccard verification keeps pairs with J >= 0.7, and union-find forms clusters; brute force, a prefix-filter exact join and SimHash are the baselines. From 1,000 to 50,000 synthetic documents, log-log runtime slopes were {{E1_slope_lsh|r2}} for LSH, {{E1_slope_prefix|r2}} for the prefix filter and {{E1_slope_simhash|r2}} for SimHash, against {{E1_slope_brute|r2}} for brute force (run to {{E1_largest_brute|int}} documents). LSH missed no pair (lowest recall {{E1_lsh_recall_min|ratio}}), yet the exact prefix filter was faster at every size: {{E1_prefix_50000_s|sig}} s against {{E1_lsh_50000_s|sig}} s at 50,000 documents, where signing took {{E1_lsh_sign_share|pct0}} of LSH's time. On all {{E5_lsh_n|int}} posts of 20 Newsgroups, LSH found all {{E5_lsh_true_pairs|int}} pairs (recall {{E5_lsh_recall|ratio}}) and SimHash with a 3-bit radius found {{E4_newsgroups_simhash_k3_recall|ratio}} of them. The two-stage design held, because the prefix filter is also a filter followed by verification, but the hypothesis was partly wrong: LSH was not the cheaper filter. LSH likely pays when signing is cheap relative to the work it saves or when common tokens defeat the prefix filter, as character shingles did; lowering t to {{E7_t_min|text}} left the prefix filter faster.
+Near-duplicate detection must report every document pair whose shingle sets reach a Jaccard threshold, and comparing all pairs is quadratic. The thesis is that a cheap stage decides where an exact stage spends its time. Here, 128-value MinHash signatures of hashed 5-word shingles, banded with (b, r) = (32, 4), propose candidate pairs, exact Jaccard verification keeps pairs with J >= 0.7, and union-find forms clusters; brute force, a prefix-filter exact join and SimHash are the baselines. From 1,000 to 50,000 synthetic documents, log-log runtime slopes were {{E1_slope_lsh|r2}} for LSH, {{E1_slope_prefix|r2}} for the prefix filter and {{E1_slope_simhash|r2}} for SimHash, against {{E1_slope_brute|r2}} for brute force (run to {{E1_largest_brute|int}} documents). LSH missed no pair (lowest recall {{E1_lsh_recall_min|ratio}}), yet the exact prefix filter was faster at every size: {{E1_prefix_50000_s|sig}} s against {{E1_lsh_50000_s|sig}} s at 50,000 documents, where signing took {{E1_lsh_sign_share|pct0}} of LSH's time. On all {{E5_lsh_n|int}} posts of 20 Newsgroups, LSH found all {{E5_lsh_true_pairs|int}} pairs (recall {{E5_lsh_recall|ratio}}) and SimHash with a 3-bit radius found {{E4_newsgroups_simhash_k3_recall|ratio}} of them. The two-stage design held, because the prefix filter is also a filter followed by verification, but the hypothesis was partly wrong: LSH was not the cheaper filter. LSH likely pays when signing is cheap relative to the work it saves or when common tokens defeat the prefix filter, as character shingles did; at word-shingle t = {{E7_t_min|text}} the prefix filter won.
 
 ## 2. Introduction & Motivation
 
@@ -22,12 +22,12 @@ Near-duplicate documents add crawling, storage and indexing cost to web search w
 
 The thesis is that a cheap stage decides where an exact stage spends its time: a first stage names candidate pairs from compact summaries and a second keeps those with true Jaccard similarity of at least t. A false candidate costs one comparison; a missed pair is lost. The planned first stage was MinHash (Broder, 1997) with locality-sensitive hashing (Indyk & Motwani, 1998), banded as in Leskovec et al. (2020, Chapter 3), expected to reach the exact answer at t = 0.7 fastest once brute force is too slow.
 
-The results only partly support that hypothesis. The prefix-filter join (Chaudhuri et al., 2006; Bayardo et al., 2007) was faster than MinHash-LSH at every E1 size and on 20 Newsgroups, as Bayardo et al. (2007) also found. In E1, signing alone outlasted the whole prefix-filter run, whose rarest-shingle prefixes also yielded fewer candidates. Because the prefix filter is itself a filter followed by verification, the thesis holds; the assumption that MinHash-LSH is the cheaper filter failed. The balance can shift: with character 5-shingles (E3), common 5-grams made prefixes unselective and LSH was faster at 2,000 documents, but lowering t to {{E7_t_min|text}} still left the prefix filter faster (Appendix C.1). Cheaper signing, streaming data and distributed processing may also favor LSH; none was measured.
+The results only partly support that hypothesis. The prefix-filter join (Chaudhuri et al., 2006; Bayardo et al., 2007) was faster than MinHash-LSH at every E1 size and on 20 Newsgroups, in line with Bayardo et al. (2007). In E1, signing alone outlasted the whole prefix-filter run, whose rarest-shingle prefixes also yielded fewer candidates. Because the prefix filter is itself a filter followed by verification, the thesis holds; the assumption that MinHash-LSH is the cheaper filter failed. The balance can shift: with character 5-shingles (E3), common 5-grams made prefixes unselective and LSH was faster at 2,000 documents, but at word-shingle t = {{E7_t_min|text}} the prefix filter won (Appendix C.1). Cheaper signing, streaming data and distributed processing may also favor LSH; none was measured.
 
 **Contributions.**
 
 - A typed Python pipeline with an optional bucket cap and Bloom stage, YAML configuration, {{tests_total|int}} pytest tests and tools/reproduce.sh.
-- Baselines: brute force, a prefix-filter join with a length filter (Xiao et al., 2008) and 64-bit SimHash with pigeonhole tables (Charikar, 2002; Manku et al., 2007).
+- Baselines: brute force, a prefix-filter join and length filter (Bayardo et al., 2007) and 64-bit SimHash with pigeonhole tables (Charikar, 2002; Manku et al., 2007).
 - Stage timing of zero-miss LSH against the exact join (E1) and five (b, r) settings checked against the s-curve (E2).
 - Experiments on shingles (E3), SimHash (E4), 20 Newsgroups (Lang, 1995; E5), memory (E6), the threshold (E7), and the Bloom stage and bucket cap (E8).
 - Failure cases and a revised account of when the cheap stage pays.
@@ -54,7 +54,7 @@ Chaudhuri et al. (2006) built the set-similarity join on prefix filtering: if al
 
 ### 3.5 Bloom filters, exact duplicates, training-data deduplication and tools
 
-Exact copies need only a hash table keyed on a digest of the normalized text (Cormen et al., 2022, Chapter 11). A Bloom filter (Bloom, 1970) has false positives but no false negatives; the optional exact-copy stage (Section 5.8) confirms each Bloom hit against the digests. Lee et al. (2022) used MinHash and suffix arrays to find many near-duplicates in widely used language-model training datasets, some shared between training and validation splits. Spark's MinHashLSH reports the exact distance of each pair it returns (Apache Software Foundation, n.d.), and datasketch leaves filtering by true similarity to the caller (Zhu, n.d.).
+Exact copies need only a hash table keyed on a digest of the normalized text (Cormen et al., 2022, Chapter 11). A Bloom filter (Bloom, 1970) has false positives but no false negatives; the optional exact-copy stage (Section 5.8) confirms each Bloom hit against the digests. Lee et al. (2022) used MinHash and suffix arrays to find many duplicates in widely used language-model training datasets, some shared between training and validation splits. Spark's MinHashLSH reports the exact distance of each pair it returns (Apache Software Foundation, n.d.), and datasketch leaves filtering by true similarity to the caller (Zhu, n.d.).
 
 ### 3.6 The 20 Newsgroups corpus
 
@@ -64,7 +64,7 @@ Table: Methods for finding similar document pairs and how each is used in this p
 
 | Method (sources) | Kept per document | Pairs examined | Similarity and errors | Role here |
 |---|---|---|---|---|
-| All-pairs comparison | the full shingle set | all n(n - 1)/2 pairs | exact Jaccard; no errors | baseline at small n; checks the prefix filter |
+| Brute force | the full shingle set | all n(n - 1)/2 pairs | exact Jaccard; no errors | baseline at small n; checks the prefix filter |
 | Prefix and length filters (Chaudhuri et al., 2006; Bayardo et al., 2007) | the shingle set sorted rarest first | pairs sharing a prefix token and passing the length test | exact Jaccard; no errors | ground truth; exact baseline |
 | Positional and suffix filters (Xiao et al., 2008) | the sorted set with token positions | a subset of the prefix-filter candidates | exact Jaccard; no errors | not implemented |
 | Digest table and Bloom filter (Cormen et al., 2022; Bloom, 1970) | one digest and a few Bloom bits | none; one lookup per document | identical normalized text only | optional exact-copy stage |
@@ -77,7 +77,7 @@ Collision probabilities (Leskovec et al., 2020; Zhu, n.d.) do not predict how ma
 
 All four methods share the shingle sets and are scored against the exact join; brute force is limited to {{E1_brute_n|int}} documents by the 60 s cap. Recall is reported with the candidates verified, each stage is timed separately, and synthetic and real-corpus results are kept apart. The default threshold is t = 0.7; E7 (Appendix C.1) sweeps t from {{E7_t_min|text}} to {{E7_t_max|text}}.
 
-The hypothesis that LSH would be the cheaper filter was partly wrong. With (b, r) = (32, 4) LSH missed no pair, yet the prefix filter was faster at every E1 size, because signing took {{E1_lsh_sign_share|pct0}} of LSH's time at {{E1_nmax|int}} documents and the prefix filter verified fewer candidates (Sections 9.1 and 9.8). It also stayed faster at every E7 threshold against a banding matched to that threshold. The E1 result agrees in direction with Bayardo et al. (2007). The prefix filter lost only with character 5-shingles, where nearly every token is common (Section 9.3). Thresholds below {{E7_t_min|text}}, streaming input and distributed joins were not tested.
+The hypothesis that LSH would be the cheaper filter was partly wrong. With (b, r) = (32, 4) LSH missed no pair, yet the prefix filter was faster at every E1 size, because signing took {{E1_lsh_sign_share|pct0}} of LSH's time at {{E1_nmax|int}} documents (Sections 9.1 and 9.8). It also stayed faster at every E7 threshold against a banding matched to that threshold. The E1 result agrees in direction with Bayardo et al. (2007). The prefix filter lost only with character 5-shingles, where prefixes were unselective (Section 9.3). Thresholds below {{E7_t_min|text}}, streaming input and distributed joins were not tested.
 
 ## 4. Problem Definition
 
@@ -105,7 +105,7 @@ Brute force evaluates all n(n - 1)/2 pairs: {{all_pairs_nmax|int}} at n = 50,000
 - **Exact output.** No pair with J < t may be reported; an estimate may only choose which pairs are examined.
 - **Fixed-size sketches.** 128 MinHash values per document for LSH, one 64-bit fingerprint for SimHash.
 - **Reproducibility.** All randomness is seeded with 42; hashes use blake2b, not Python's process-dependent `hash()`.
-- **Platform.** One CPython process, standard library and NumPy only; scikit-learn (Pedregosa et al., 2011) only downloads 20 Newsgroups.
+- **Platform.** One CPython process, stdlib and NumPy for algorithms; scikit-learn (Pedregosa et al., 2011) only downloads 20 Newsgroups.
 
 Near-linear time assumes |P| is far below n(n - 1)/2, as in every corpus here.
 
@@ -117,7 +117,7 @@ Ground truth P comes from the prefix-filter join (Bayardo et al., 2007; Chaudhur
 - **Precision** = |F ∩ P| / |F|, 1.0 by verification.
 - **Candidate precision** = |C ∩ P| / |C|.
 - **Candidates verified** = |C|, the number of exact Jaccard computations.
-- **Time.** Median wall-clock seconds of 3 runs, per stage; in E1 each method's total includes one shingling time.
+- **Time.** Median of 3 runs per stage (E2 to E5 joins: 1); in E1 each method's total includes one shingling time.
 - **Throughput.** Documents per second.
 - **Memory.** KiB per document from `tracemalloc`, plus the construction peak, in separate untimed runs.
 - **Scaling exponent.** Least-squares slope of log(median time) against log(n); 1 is linear, 2 quadratic.
@@ -143,7 +143,7 @@ The stages are implemented in `src/algorithms`, `src/data_structures` and `src/u
 
 ### 5.2 MinHash signatures
 
-If h orders A ∪ B like a uniformly random permutation, min h(A) = min h(B) exactly when the minimum of the union lies in A ∩ B, which happens with probability J(A, B) (Broder, 1997). `MinHasher` uses K functions h_i(x) = (a_i x + b_i) mod p with p = 2^61 - 1, the universal form of Cormen et al. (2022, Chapter 11), seeded with 42. Since this family is not min-wise independent, the identity is only approximate; E2 tests its consequence, the s-curve of Section 5.3. The estimate J_hat, the share of agreeing positions, is unbiased with standard error sqrt(J(1 - J)/K), largest at J = 0.5, where K = 128 gives {{minhash_se_05|sig}}.
+If h orders A ∪ B like a uniformly random permutation, min h(A) = min h(B) exactly when the minimum of the union lies in A ∩ B, which happens with probability J(A, B) (Broder, 1997). `MinHasher` uses K functions h_i(x) = (a_i x + b_i) mod p with p = 2^61 - 1, the universal form of Cormen et al. (2022, Chapter 11), seeded with 42. Since this family is not min-wise independent, the identity is only approximate; E2 tests its consequence, the s-curve of Section 5.3. The estimate J_hat, the share of agreeing positions, has ideal-case standard error sqrt(J(1 - J)/K), largest at J = 0.5, where K = 128 gives {{minhash_se_05|sig}}.
 
 `_mulmod` keeps the products a_i x, up to 122 bits, exact in 64-bit arithmetic (tested against an arbitrary-precision reference), and an empty document gets the sentinel p in every position, so empty sets get the estimates `jaccard` assigns (Section 5.4).
 
@@ -183,7 +183,7 @@ A disjoint-set forest with union by size and path halving turns the verified pai
 
 With `exact_prefilter` enabled, a 16-byte `blake2b` digest of each document's normalized tokens is inserted into a Bloom filter (Bloom, 1970) of m_B bits and k_B hash functions by double hashing, sized for n items at false-positive rate f = 0.01. A hit is checked against a dictionary of the digests seen so far, which confirms a copy or rejects a false positive; since that dictionary holds every digest, the filter saves no memory in this design.
 
-Copies skip shingling, signing, indexing and verification. `_expand` restores them, pairing the members of two representatives' groups at the representatives' J and the members within a group at J = 1 when t <= 1, so the sorted output equals that of a run without the stage (tested for all four methods, confirmed in E5 for LSH). E5's Bloom timing omits the normalization and Bloom stage itself, whose cost comes from the E8 ablation (Appendix C.2).
+Copies skip shingling, signing, indexing and verification. `_expand` restores them, pairing the members of two representatives' groups at the representatives' J and the members within a group at J = 1 when t <= 1, so, with no bucket cap, the output equals a run without it (tested for all four methods, confirmed in E5 for LSH). E5's Bloom timing omits the normalization and Bloom stage itself, whose cost comes from the E8 ablation (Appendix C.2).
 
 ### 5.9 Pseudocode
 
@@ -276,7 +276,7 @@ Table: CSC 5300 weeks 1 to 14 and where each topic appears in the project.
 | 10 | Network flows | Not used. |
 | 11 | String algorithms | Tokenization and shingling; the Week 11 detector scored one pair, the project scores every pair. |
 | 12 | Fast transforms | Not used. |
-| 13 | Advanced data structures | Union-find with path halving and union by size (Cormen et al., 2022, Chapter 19); the bucket cap of 100 never applied (largest bucket {{E5_lsh_largest_bucket|int}}). |
+| 13 | Advanced data structures | Union-find with path halving and union by size (Cormen et al., 2022, Chapter 19); the cap of 100 never fired in E5 (largest bucket {{E5_lsh_largest_bucket|int}}). |
 | 14 | Capstone launch | The proposal defined the problem, constraints and experiments E1 to E6. |
 
 ## 7. System Architecture
@@ -300,7 +300,7 @@ Table: Main modules in FinalProject/src.
 
 **Data flow of one run.** `NearDupPipeline.run` lowercases each text and splits it into a-z and 0-9 tokens; the optional Bloom stage (Bloom, 1970) sets exact copies aside. The remaining documents are shingled and, for `lsh` and `simhash`, signed; the index stage lists candidate pairs, while brute force compares every pair. Verification keeps the candidates with J >= t, each set-aside copy rejoins its original at J = 1, and union-find forms the clusters (Cormen et al., 2022, Chapter 19). Every stage is timed with `time.perf_counter`; parameters come from `configs/default.yaml` (Appendix E).
 
-**Reproducibility.** The seed (42 by default) drives the generator, the MinHash coefficients and the Bloom hash key, and shingles, band keys and Bloom positions use blake2b rather than Python's salted `hash()`; no count differed among the 3 trials of any timed setting. `tools/reproduce.sh` runs the whole chain from the tests and experiments to the report PDF and slides. A full run of E1 to E6 took {{total_minutes|s1}} minutes, and E7 and E8 a further {{E7_wall_seconds|s0}} s and {{E8_wall_seconds|s0}} s.
+**Reproducibility.** The seed (42 by default) drives the generator, the MinHash coefficients and the Bloom hash key, and shingles, band keys and Bloom positions use blake2b rather than Python's salted `hash()`; no count differed among the 3 trials of any timed setting. `tools/reproduce.sh --full` reruns everything from the tests to the report PDF and slides. A full run of E1 to E6 took {{total_minutes|s1}} minutes, and E7 and E8 a further {{E7_wall_seconds|s0}} s and {{E8_wall_seconds|s0}} s.
 
 ## 8. Experimental Setup
 
@@ -349,7 +349,7 @@ Table: Caps (results/processed/caps.csv, limit 60 s per run).
 | E3 | exact join, character 5-shingles | {{E3_char_cap_n|int}} | {{E3_char_cap_s|s0}} | {{E3_char5_2000_truth_s|sig}} s at n = 2,000, {{E3_char_truth_candidates|int}} candidates ({{E3_char_truth_share|pct0}} of all pairs) |
 | E2, E4 to E8 | none | | | no cap needed |
 
-The E3 entry concerns the ground-truth join, not LSH, which on the same documents took {{E3_char5_2000_s|sig}} s including shingling and found every exact pair. The pseudo-words likely share few syllables, so even rare character 5-grams occur in many documents; hence E3 compares the two shingle types at n = 2,000 only.
+The E3 entry concerns the ground-truth join, not LSH, which on the same documents took {{E3_char5_2000_s|sig}} s including shingling and found every exact pair. The pseudo-words reuse 85 syllables, so likely even rare character 5-grams occur in many documents; hence E3 compares the two shingle types at n = 2,000 only.
 
 ### 8.5 Experiments overview
 
@@ -370,7 +370,7 @@ Table: The experiments.
 
 ## 9. Results & Evaluation
 
-A time is the median over 3 seeded trials of the summed stage times from shingling through clustering. Recall is measured against the exact prefix-filter join, whose times in E2 to E5 are single runs on prebuilt shingle sets, without shingling. Every method verifies candidates with exact Jaccard similarity, so no reported pair fell below t.
+A time is the median over 3 seeded trials of summed stage times from shingling (E2 omits clustering). Recall is measured against the exact prefix-filter join, whose times in E2 to E5 are single runs on prebuilt shingle sets, without shingling. Every method verifies candidates with exact Jaccard similarity, so no reported pair fell below t.
 
 ### 9.1 E1 Scaling
 
@@ -488,7 +488,7 @@ Table: E6 memory per document in KiB on the synthetic corpus (tracemalloc); reta
 | MinHash signature, uint32, 128 values | {{E6_u32_10000_kib|sig}} | {{E6_u32_50000_kib|sig}} | {{E6_u32_10000_peak|sig}} | {{E6_u32_50000_peak|sig}} |
 | SimHash fingerprint (Python integer) | {{E6_simhash_10000_kib|sig}} | {{E6_simhash_50000_kib|sig}} | {{E6_simhash_10000_peak|sig}} | {{E6_simhash_50000_peak|sig}} |
 
-**Interpretation.** The shingle sets dominate (Figure @e6_memory_per_doc): at n = 50,000 they take {{E6_sets_over_u64|s1}} times the memory of a uint64 signature, because each 8-byte value also pays for a Python integer object and a hash-table slot; uint32 halves the signatures, and fingerprints are smaller still. Since verification needs the shingle sets, LSH's signatures and bucket tables add to that memory rather than replace it.
+**Interpretation.** The shingle sets dominate (Figure @e6_memory_per_doc): at n = 50,000 they take {{E6_sets_over_u64|s1}} times the memory of a uint64 signature, because a set holds about {{E6_mean_shingles_50000|s0}} values against 128 and each also pays for a Python integer object and a hash-table slot; uint32 halves the signatures, and fingerprints are smaller still. Since verification needs the shingle sets, LSH's signatures and bucket tables add to that memory rather than replace it.
 
 ### 9.7 Comparison to baselines
 
@@ -544,7 +544,7 @@ The measurements support the organizing idea, that a cheap stage decides where a
 
 **Checked theory.** The s-curve 1 - (1 - s^r)^b (Leskovec et al., 2020, Chapter 3) was tested rather than assumed: {{E2_scurve_within_2se|int}} of the {{E2_scurve_bins|int}} comparable bins fell within two binomial standard errors of it (Figure @e2_s_curves).
 
-**Instrumentation and reproducibility.** Per-stage timing (Figure @e1_stage_breakdown) showed which stage separated the methods. Counts were identical in all 3 trials of E1, and seed 42, one configuration file (Appendix E), {{tests_total|int}} tests (Appendix D) and tools/reproduce.sh regenerate them exactly.
+**Instrumentation and reproducibility.** Per-stage timing (Figure @e1_stage_breakdown) showed which stage separated the methods. Counts were identical in all 3 trials of E1, and seed 42, one configuration file (Appendix E), {{tests_total|int}} tests (Appendix D) and reproduce.sh --full regenerate them.
 
 ### 10.2 Weaknesses
 
@@ -575,7 +575,7 @@ The project built a near-duplicate detection pipeline of shingling, MinHash sign
 
 With the (32, 4) banding LSH found every qualifying pair, and both LSH and the prefix filter scaled close to linearly (Figure @e1_runtime_vs_n). On word shingles the prefix filter was nevertheless faster because of the signing cost; on character shingles the order reversed.
 
-The thesis held in a different form from the one planned. The prefix and length filters are themselves a cheap stage that cannot lose a pair, and when tokens are rare they select candidates more cheaply than signatures do. MinHash-LSH earned its signing cost in the one measured setting with common tokens; streaming, distributed workloads and lower thresholds remain hypotheses. The original hypothesis was wrong in assuming that the approximate stage is generally the cheaper one.
+The thesis held in a different form from the one planned. The prefix and length filters are themselves a cheap stage that cannot lose a pair, and when tokens are rare they select candidates more cheaply than signatures do. MinHash-LSH earned its signing cost in the one measured setting with common tokens; streaming, distributed workloads and t below 0.5 remain hypotheses. The original hypothesis was wrong in assuming that the approximate stage is generally the cheaper one.
 
 The practical lesson is to build the strongest exact baseline early and time every stage.
 
@@ -653,7 +653,7 @@ Two experiments added in the last week test where the cheap stage starts to pay 
 
 ### C.1 E7: Threshold sweep
 
-The exact prefix filter was run at each threshold t from {{E7_t_min|s1}} to {{E7_t_max|s1}}, and MinHash-LSH was run with the banding (b, r), b r at most 128, whose s-curve threshold (1/b)^(1/r) is closest to t. Times are measured after the shingling step, which both methods share.
+The exact prefix filter was run at each threshold t from {{E7_t_min|s1}} to {{E7_t_max|s1}}, and MinHash-LSH was run with the banding with b = floor(128/r), whose s-curve threshold (1/b)^(1/r) is closest to t. Times are measured after the shingling step, which both methods share.
 
 ![Figure: E7 threshold sweep. Median seconds after shingling for the exact prefix filter and for MinHash-LSH with a banding matched to each threshold; labels give (b, r) and LSH recall (10,000 synthetic documents, 3 trials).](https://raw.githubusercontent.com/RDeibel2025/CTX-Advanced-Algorithms/main/FinalProject/analysis/charts/e7_threshold_sweep.png)
 
@@ -667,7 +667,7 @@ Table: E7 threshold sweep, median seconds after shingling.
 | 0.8 | {{E7_prefix_8_s|sig}} | {{E7_prefix_8_cands|int}} | ({{E7_lsh_matched_8_b|int}}, {{E7_lsh_matched_8_r|int}}) | {{E7_lsh_matched_8_s|sig}} | {{E7_lsh_matched_8_cands|int}} | {{E7_lsh_matched_8_recall|ratio}} |
 | 0.9 | {{E7_prefix_9_s|sig}} | {{E7_prefix_9_cands|int}} | ({{E7_lsh_matched_9_b|int}}, {{E7_lsh_matched_9_r|int}}) | {{E7_lsh_matched_9_s|sig}} | {{E7_lsh_matched_9_cands|int}} | {{E7_lsh_matched_9_recall|ratio}} |
 
-The prefix filter was faster at every threshold tested: LSH took {{E7_lsh_over_prefix_min|r2}} to {{E7_lsh_over_prefix_max|r2}} times as long. Its candidates grew from {{E7_prefix_cands_high_t|int}} at t = 0.9 to {{E7_prefix_cands_low_t|int}} at t = 0.5 as the prefixes lengthened. With a banding matched to t, LSH's recall was between {{E7_lsh_recall_min|ratio}} and {{E7_lsh_recall_max|ratio}}, because pairs just above the threshold collide with probability near one half; reaching full recall needs a banding whose threshold sits well below t, as (32, 4) does at t = 0.7. This agrees with Bayardo et al. (2007), who note that signature methods prune less well at lower thresholds. On this corpus the cheap stage did not pay anywhere in the range tested; with common tokens (the character shingles of E3) it did.
+The prefix filter was faster at every threshold tested: LSH took {{E7_lsh_over_prefix_min|r2}} to {{E7_lsh_over_prefix_max|r2}} times as long. Its candidates grew from {{E7_prefix_cands_high_t|int}} at t = 0.9 to {{E7_prefix_cands_low_t|int}} at t = 0.5 as the prefixes lengthened. With a banding matched to t, LSH's recall was between {{E7_lsh_recall_min|ratio}} and {{E7_lsh_recall_max|ratio}}, because pairs just above the threshold collide with probability 0.55 to 0.68; reaching full recall needs a banding whose threshold sits well below t, as (32, 4) does at t = 0.7. Bayardo et al. (2007) found signature methods prune less well at lower t, yet here the LSH gap narrowed. On this corpus LSH did not pay anywhere in the range tested; with common tokens (the character shingles of E3) it did.
 
 ### C.2 E8: Stage ablation
 
@@ -702,7 +702,7 @@ Table: Tests per file from pytest --collect-only, each parametrized case counted
 
 **`test_correctness.py`** checks MinHash against a big-integer reference, the LSH formulas (A.2), the prefix filter against brute force on 200 seeded corpora, SimHash and its tables against exhaustive references (A.4), and the Bloom filter (A.5: no false negatives, false-positive rate at most 2p), plus the pipeline, seed determinism, configuration, loaders and command line. The 20 Newsgroups loader test is skipped without a cached corpus.
 
-**`test_edge_cases.py`** compares every method with brute force on six degenerate corpora and at thresholds 1.0 and 0.01, expects specific errors for malformed TSV and configuration files, and requires a bucket cap of 20 on a shared-boilerplate corpus to cut candidates below a fifth of the uncapped count with precision 1 and recall at least one half.
+**`test_edge_cases.py`** compares all methods with brute force on six degenerate corpora, prefix and LSH at t = 1, 0.01, expects specific errors for malformed TSV and configuration files, and requires a bucket cap of 20 on a shared-boilerplate corpus to cut candidates below a fifth of the uncapped count with precision 1 and recall at least one half.
 
 **`test_performance.py`** holds three loose sanity checks, not the reported measurements: LSH must beat brute force on 2,000 documents, LSH time must grow less than 6 times from 1,000 to 4,000 documents, and uint32 signatures must use under 60 percent of the uint64 memory.
 

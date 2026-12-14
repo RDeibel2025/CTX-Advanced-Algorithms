@@ -76,22 +76,22 @@ Next, real text. I used all 18,846 posts of the 20 Newsgroups collection, keepin
 
 ## Slide 13: Discussion: Why the Exact Join Won
 
-So why did the exact join win? This chart splits the time at 50,000 documents by stage. Signing was about 70 percent of LSH's time, because every shingle is hashed 128 times, with the 61-bit arithmetic done in several NumPy passes. The prefix filter does no such work, and with word shingles most tokens appear in only one document, so prefix tokens are selective and few pairs meet in a prefix. A threshold sweep showed the exact join still faster at 0.5, which fits what Bayardo and his colleagues report: signature methods prune less at lower thresholds. The exact join did break once: with character five-grams even the rarest tokens in a set are shared by dozens of documents, so it checked 74% of all pairs, while LSH still found every pair. So my hypothesis was partly wrong. The cheap stage pays when signing costs less than the exact join's own filtering, as it did with character shingles.
+So why did the exact join win? This chart splits the time at 50,000 documents by stage. Signing was about 70 percent of LSH's time, because every shingle is hashed 128 times, with the 61-bit arithmetic done in several NumPy passes. The prefix filter does no such work, and with word shingles most tokens appear in only one document, so prefix tokens are selective and few pairs meet in a prefix. A threshold sweep showed the exact join still faster at 0.5, although the gap narrowed as the threshold fell. The exact join did break once: with character five-grams even the rarest tokens in a set are shared by dozens of documents, so it checked 74% of all pairs, while LSH still found every pair. So my hypothesis was partly wrong. The cheap stage pays when signing costs less than the exact join's own filtering, as it did with character shingles.
 
-*158 words; running total 1571 words, about 11:13.*
+*151 words; running total 1564 words, about 11:10.*
 
 ## Slide 14: Limitations & Future Work
 
 There are clear limits. Most of the system runs in interpreted Python, so absolute times overstate a compiled system, and all results come from one machine, with 0.7 as the main threshold. Verification needs every shingle set in memory, and those sets take about 16 times as much memory as the signatures. Next, I would make signing faster with compiled code or a cheaper hash, test thresholds below 0.5, and test streaming and distributed settings, where signatures are computed once and an exact join would need a global token order. A real deployment would also verify candidates on demand, so that only signatures stay in memory, and would be tested on a large web corpus with heavy templating.
 
-*118 words; running total 1689 words, about 12:04.*
+*118 words; running total 1682 words, about 12:01.*
 
 ## Slide 15: Conclusion
 
 To conclude. I built a near-duplicate detection system with four candidate generators and one exact similarity check, and measured it in eight experiments on synthetic and real text. LSH did what the theory says: it scaled close to linearly and, with 32 bands of 4 rows, found every pair. But the exact prefix-filter join was faster on word shingles, because signing dominated LSH's cost, which matches what Bayardo and his colleagues reported. LSH earns its place when tokens are common, or when signatures are cheap or computed once. The lesson I take from this is to measure the baseline you assume is slow before building around it. Thank you. The repository link is on the slide, and I am happy to take questions.
 
-*123 words; running total 1812 words, about 12:57.*
+*123 words; running total 1805 words, about 12:54.*
 
 ## Total
 
-1812 words across 15 slides, about 12 minutes 57 seconds at 140 words per minute.
+1805 words across 15 slides, about 12 minutes 54 seconds at 140 words per minute.

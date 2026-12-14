@@ -615,7 +615,9 @@ def SECTION_TEXT(f: Facts) -> List[str]:  # noqa: N802 - a template, kept upper-
             f"digest check, and the output was "
             f"{'identical to' if f.get('E5_lsh_bloom_same_pairs_as_lsh') else 'different from'} the run without "
             f"it. LSH took {sig(f['E5_lsh_seconds_median'])} s; the exact prefix-filter join took "
-            f"{sig(f['E5_lsh_truth_seconds'])} s on the same shingle sets."
+            f"{sig(f['E5_lsh_truth_seconds'])} s on the same shingle sets (one run, after shingling). The "
+            "lsh_bloom time in the table leaves out the normalization and Bloom stage itself, a measurement gap "
+            "found after this run and fixed for E8, so it is not a saving."
         )
         out += ["## E5: 20 Newsgroups (real text)", "", text, "", "<!-- table E5 -->", ""]
     if "E6_u64_10000_kib" in f:

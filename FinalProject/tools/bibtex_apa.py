@@ -351,8 +351,8 @@ def _parse_name(raw: str) -> Name:
     Returns:
         ``{"corporate": ...}`` for a fully braced name, otherwise ``{"last": ...,
         "initials": ..., "suffix": ...}`` with APA initials such as ``"A. Z."``
-        (hyphenated given names give ``"J.-P."``; diacritics are dropped, so
-        ``{\\'E}douard`` gives ``"E."``).
+        (hyphenated given names give ``"J.-P."``; diacritics are kept, as APA 7
+        does, so ``{\\'E}douard`` gives ``"\u00c9."``).
     """
     raw = _decode_accents(raw.strip())
     if raw.startswith("{") and _matching_brace(raw, 0) == len(raw) - 1:
@@ -367,8 +367,7 @@ def _parse_name(raw: str) -> Name:
         last, given = _split_top(parts[0], r"\s+"), _split_top(parts[-1], r"\s+")
         suffix = _plain(parts[1]) if len(parts) == 3 else ""
     initials = " ".join(
-        "-".join(_fold(piece[0]) + "." for piece in _plain(word).split("-") if piece)
-        for word in given
+        "-".join(piece[0] + "." for piece in _plain(word).split("-") if piece) for word in given
     )
     return {"last": _plain(" ".join(last)), "initials": initials, "suffix": suffix}
 
