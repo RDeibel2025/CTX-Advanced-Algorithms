@@ -1,4 +1,4 @@
-# Results summary (Week 15)
+# Results summary (final)
 
 Every number below is read from `results/processed/*.csv` by `tools/report_facts.py`; `python src/main.py report` rewrites this file, the tables and the charts without re-running anything.
 
@@ -18,9 +18,9 @@ Every number below is read from `results/processed/*.csv` by `tools/report_facts
 | seed | 42 |
 | trials | 3 |
 | cap_seconds | 60 |
-| run_at_utc | 2026-12-06 20:57 |
+| run_at_utc | 2026-12-14 00:57 |
 
-Wall time of the full run: 18.6 minutes (E1 442 s, E3 158 s, E4 119 s, E5 204 s, E6 155 s, E2 37 s).
+Wall time of the six main experiments E1-E6: 18.6 minutes (per experiment: E1 442 s, E3 158 s, E4 119 s, E5 204 s, E6 155 s, E2 37 s, E7 100 s, E8 85 s).
 
 ## E1: scaling (synthetic)
 
@@ -121,6 +121,42 @@ Question: what do the structures cost per document? At n = 50,000: Python shingl
 | 50,000 | MinHash uint32 (128 values) | 0.500 | 0.544 | 25,000 |
 | 50,000 | SimHash fingerprints (64-bit int) | 0.0438 | 0.0498 | 2,191 |
 
+## E7: threshold sweep (synthetic)
+
+Question: at which threshold does the cheap stage start to pay? At n = 10,000, for t from 0.5 to 0.9, the exact prefix filter was compared with LSH using the banding whose s-curve threshold is closest to t (at most 128 hash functions). The prefix filter was faster at every threshold: LSH took 2.49 to 3.92 times as long after shingling. The prefix filter's candidates grew from 166 at t = 0.9 to 3,361 at t = 0.5. With a banding matched to t, LSH's recall was between 0.7391 and 0.8958, because pairs near the threshold collide with probability near one half. If LSH overtakes the exact join on this corpus, it does so below the thresholds tested; with common tokens (character shingles, E3) it already does.
+
+| t | method | b | r | (1/b)^(1/r) | candidates | pairs | true pairs | recall | median s | min s | max s |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.500 | prefix |  |  |  | 3,361 | 1,551 | 1,551 | 1.0000 | 3.56 | 3.55 | 3.65 |
+| 0.500 | lsh_matched | 25 | 5 | 0.525 | 1,790 | 1,331 | 1,551 | 0.8582 | 6.31 | 6.06 | 6.42 |
+| 0.600 | prefix |  |  |  | 2,281 | 960 | 960 | 1.0000 | 3.49 | 3.41 | 3.71 |
+| 0.600 | lsh_matched | 21 | 6 | 0.602 | 1,282 | 860 | 960 | 0.8958 | 6.33 | 5.80 | 6.33 |
+| 0.700 | prefix |  |  |  | 1,373 | 517 | 517 | 1.0000 | 3.28 | 3.20 | 3.30 |
+| 0.700 | lsh_matched | 16 | 8 | 0.707 | 730 | 446 | 517 | 0.8627 | 5.90 | 5.90 | 6.26 |
+| 0.800 | prefix |  |  |  | 681 | 198 | 198 | 1.0000 | 3.06 | 2.97 | 3.09 |
+| 0.800 | lsh_matched | 11 | 11 | 0.804 | 317 | 161 | 198 | 0.8131 | 5.80 | 5.54 | 6.00 |
+| 0.900 | prefix |  |  |  | 166 | 23 | 23 | 1.0000 | 2.78 | 2.72 | 3.00 |
+| 0.900 | lsh_matched | 7 | 18 | 0.898 | 89 | 17 | 23 | 0.7391 | 6.09 | 5.84 | 6.12 |
+
+## E8: stage ablation (synthetic)
+
+Question: what do the Bloom exact-duplicate stage and the bucket cap change? At n = 10,000, the four LSH variants differed in time by a factor of at most 1.07 and the lowest recall was 1.0000. The synthetic corpus has 0 exact copies and its largest bucket holds 4 documents, so neither stage had work to remove; their value shows only on inputs with many exact copies or skewed buckets (see the stress tests).
+
+| variant | candidates | pairs | recall | largest bucket | skipped pairs | exact dups | median s | min s | max s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| lsh | 2,562 | 517 | 1.0000 | 4 | 0 |  | 6.61 | 6.50 | 6.82 |
+| lsh_bloom | 2,562 | 517 | 1.0000 | 4 | 0 | 0 | 6.34 | 6.07 | 6.59 |
+| lsh_cap_100 | 2,562 | 517 | 1.0000 | 4 | 0 |  | 6.75 | 6.62 | 7.11 |
+| lsh_bloom_cap_100 | 2,562 | 517 | 1.0000 | 4 | 0 | 0 | 6.32 | 6.30 | 6.38 |
+
+## Comparison to baselines
+
+All four methods verify their candidates with the exact Jaccard similarity, so precision was 1.0 for every method in every experiment. Brute force is exact but quadratic (slope 1.96) and was capped above n = 5,000. The prefix-filter join is exact, matched brute force at every size where both ran, and was faster than MinHash-LSH: 18.9 s at n = 50,000 against 36.9 s for MinHash-LSH, and 6.89 s against 19.3 s for LSH's stages after shingling on 20 Newsgroups. SimHash was the fastest method overall (10.9 s at n = 50,000) but found at most 0.2979 of the pairs. MinHash-LSH with the default (32, 4) banding reached recall 1.0000 or more at every E1 size and 1.0000 on 20 Newsgroups; bandings whose threshold is near t lose pairs (E2, E7).
+
+## Thesis outcome
+
+The project's thesis was that a cheap stage (MinHash and LSH banding) decides where an exact stage (Jaccard verification) spends its time. E2 measured the price of the cheap stage: (32, 4) needed 4.96 candidates per true pair for recall 1.0000. The hypothesis that this makes LSH the fastest way to the exact answer was partly wrong on these corpora. Signing took 69% of LSH's time at n = 50,000, while the exact prefix filter, helped by rare word-shingle tokens, needed no signatures and was faster at every size. The cheap stage paid off where the prefix filter lost its power: with character 5-shingles the exact join generated 74% of all pairs as candidates and was capped, while LSH still found every pair. The expected skewed buckets did not appear on 20 Newsgroups (largest bucket 11).
+
 ## Failure cases found
 
 - **Character shingles defeat the prefix filter.** Every character 5-gram of the pseudo-word vocabulary is common, so the prefixes share tokens and the exact join generated 74% of all pairs as candidates; it was capped (see E3).
@@ -138,3 +174,5 @@ Question: what do the structures cost per document? At n = 50,000: Python shingl
 | E5 |  |  | none |  | no cap needed |
 | E6 |  |  | none |  | no cap needed |
 | E2 |  |  | none |  | no cap needed |
+| E7 |  |  | none |  | no cap needed |
+| E8 |  |  | none |  | no cap needed |

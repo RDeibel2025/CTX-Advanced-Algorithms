@@ -1,0 +1,74 @@
+[
+ {
+  "experiment":"E1",
+  "setting":"brute",
+  "n":10000.0,
+  "seconds":163.758,
+  "kind":"predicted",
+  "cap_seconds":60,
+  "note":"quadratic extrapolation from n=5000 (40.9 s) predicts 164 s > 60 s; brute force not run at this size or larger"
+ },
+ {
+  "experiment":"E3",
+  "setting":"char k=5",
+  "n":10000.0,
+  "seconds":996.201,
+  "kind":"predicted",
+  "cap_seconds":60,
+  "note":"the exact join for character 5-shingles took 39.8 s at n=2000 (1486414 candidates, 74% of all pairs, so the work grows with n^2); that predicts 996 s at n=10000 > 60 s, so character shingles run at n=2000"
+ },
+ {
+  "experiment":"E4",
+  "setting":null,
+  "n":null,
+  "seconds":null,
+  "kind":"none",
+  "cap_seconds":60,
+  "note":"no cap needed"
+ },
+ {
+  "experiment":"E5",
+  "setting":null,
+  "n":null,
+  "seconds":null,
+  "kind":"none",
+  "cap_seconds":60,
+  "note":"no cap needed"
+ },
+ {
+  "experiment":"E6",
+  "setting":null,
+  "n":null,
+  "seconds":null,
+  "kind":"none",
+  "cap_seconds":60,
+  "note":"no cap needed"
+ },
+ {
+  "experiment":"E2",
+  "setting":null,
+  "n":null,
+  "seconds":null,
+  "kind":"none",
+  "cap_seconds":60,
+  "note":"no cap needed"
+ },
+ {
+  "experiment":"E7",
+  "setting":null,
+  "n":null,
+  "seconds":null,
+  "kind":"none",
+  "cap_seconds":60,
+  "note":"no cap needed"
+ },
+ {
+  "experiment":"E8",
+  "setting":null,
+  "n":null,
+  "seconds":null,
+  "kind":"none",
+  "cap_seconds":60,
+  "note":"no cap needed"
+ }
+]

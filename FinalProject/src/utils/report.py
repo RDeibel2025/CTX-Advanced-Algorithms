@@ -181,6 +181,36 @@ TABLES: Dict[str, Tuple[str, List[Column], Optional[Callable[[pd.DataFrame], pd.
         ],
         None,
     ),
+    "E7": (
+        "E7 threshold sweep",
+        [
+            ("threshold", "t", sig),
+            ("method", "method", text),
+            ("bands", "b", integer),
+            ("rows", "r", integer),
+            ("s_curve_threshold", "(1/b)^(1/r)", sig),
+            ("candidates", "candidates", integer),
+            ("pairs", "pairs", integer),
+            ("true_pairs", "true pairs", integer),
+            ("recall", "recall", ratio),
+        ]
+        + time_cols(),
+        None,
+    ),
+    "E8": (
+        "E8 stage ablation",
+        [
+            ("method", "variant", text),
+            ("candidates", "candidates", integer),
+            ("pairs", "pairs", integer),
+            ("recall", "recall", ratio),
+            ("largest_bucket", "largest bucket", integer),
+            ("skipped_pairs", "skipped pairs", integer),
+            ("exact_duplicates", "exact dups", integer),
+        ]
+        + time_cols(),
+        None,
+    ),
     "caps": (
         "Caps and skipped settings",
         [
@@ -227,14 +257,42 @@ def write_tables(processed: str, tables: str) -> List[str]:
     return out
 
 
+def write_json(processed: str) -> List[str]:
+    """Write a JSON copy (a list of row objects) of every processed CSV next to it; return the paths.
+
+    Examples:
+        >>> import tempfile
+        >>> folder = tempfile.mkdtemp()
+        >>> _ = open(os.path.join(folder, "T.csv"), "w").write("a,b\\n1,x\\n")
+        >>> [os.path.basename(p) for p in write_json(folder)]
+        ['T.json']
+    """
+    out = []
+    for name in sorted(os.listdir(processed)):
+        if not name.endswith(".csv"):
+            continue
+        df = read_processed(processed, name[:-4])
+        path = os.path.join(processed, name[:-4] + ".json")
+        df.to_json(path, orient="records", indent=1)
+        out.append(path)
+    return out
+
+
 def build_report(config: Dict[str, Any], project: str) -> Dict[str, List[str]]:
     """Draw the charts, write the tables and write ``results/summary.md``; return the paths written."""
-    from utils.plotting import draw_experiment_charts
+    import utils.plotting as plotting
 
     outputs = config["outputs"]
     processed = os.path.join(project, outputs["processed"])
-    charts = draw_experiment_charts(processed, os.path.join(project, outputs["charts"]), config)
+    plotting.PLOTS_DIR = os.path.join(project, outputs.get("plots", "results/plots"))
+    try:
+        charts = plotting.draw_experiment_charts(
+            processed, os.path.join(project, outputs["charts"]), config
+        )
+    finally:
+        plotting.PLOTS_DIR = None
     tables = write_tables(processed, os.path.join(project, outputs["tables"]))
+    tables += write_json(processed)
     tools = os.path.join(project, "tools")
     if tools not in sys.path:
         sys.path.insert(0, tools)

@@ -1,0 +1,77 @@
+[
+ {
+  "method":"lsh",
+  "cluster_size":2,
+  "clusters":169
+ },
+ {
+  "method":"lsh",
+  "cluster_size":3,
+  "clusters":11
+ },
+ {
+  "method":"lsh",
+  "cluster_size":4,
+  "clusters":3
+ },
+ {
+  "method":"lsh",
+  "cluster_size":5,
+  "clusters":1
+ },
+ {
+  "method":"lsh",
+  "cluster_size":6,
+  "clusters":1
+ },
+ {
+  "method":"lsh_max_bucket_100",
+  "cluster_size":2,
+  "clusters":169
+ },
+ {
+  "method":"lsh_max_bucket_100",
+  "cluster_size":3,
+  "clusters":11
+ },
+ {
+  "method":"lsh_max_bucket_100",
+  "cluster_size":4,
+  "clusters":3
+ },
+ {
+  "method":"lsh_max_bucket_100",
+  "cluster_size":5,
+  "clusters":1
+ },
+ {
+  "method":"lsh_max_bucket_100",
+  "cluster_size":6,
+  "clusters":1
+ },
+ {
+  "method":"exact (prefix filter)",
+  "cluster_size":2,
+  "clusters":169
+ },
+ {
+  "method":"exact (prefix filter)",
+  "cluster_size":3,
+  "clusters":11
+ },
+ {
+  "method":"exact (prefix filter)",
+  "cluster_size":4,
+  "clusters":3
+ },
+ {
+  "method":"exact (prefix filter)",
+  "cluster_size":5,
+  "clusters":1
+ },
+ {
+  "method":"exact (prefix filter)",
+  "cluster_size":6,
+  "clusters":1
+ }
+]

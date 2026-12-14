@@ -53,6 +53,8 @@ def load(project: str = PROJECT) -> Dict[str, pd.DataFrame]:
         "E5_cluster_sizes",
         "E6",
         "caps",
+        "E7",
+        "E8",
     ]
     data = {name: read_processed(processed, name) for name in names}
     data["environment"] = read_processed(raw, "environment")
@@ -72,7 +74,10 @@ def facts(project: str = PROJECT) -> Facts:
     secs = d["experiment_seconds"]
     if len(secs):
         f["exp_seconds"] = dict(zip(secs.experiment, secs.seconds))
-        f["total_seconds"] = float(secs.seconds.sum())
+        main = secs[secs.experiment.isin(["E1", "E2", "E3", "E4", "E5", "E6"])]
+        f["total_seconds"] = float(main.seconds.sum())  # the six main experiments
+        for _, row in secs[~secs.experiment.isin(main.experiment)].iterrows():
+            f[f"{row.experiment}_wall_seconds"] = float(row.seconds)
         f["total_minutes"] = f["total_seconds"] / 60
 
     e1 = d["E1"]
@@ -242,6 +247,44 @@ def facts(project: str = PROJECT) -> Facts:
             if short == "shingles":
                 f[f"E6_mean_shingles_{int(r.n)}"] = r.mean_shingles_per_doc
 
+    e7 = d.get("E7", pd.DataFrame())
+    if len(e7):
+        for _, r in e7.iterrows():
+            key = f"E7_{r.method}_{int(round(r.threshold * 10))}"
+            f[key + "_s"] = r.after_shingle_s_median
+            f[key + "_cands"] = int(r.candidates)
+            f[key + "_pairs"] = int(r.pairs)
+            f[key + "_recall"] = r.recall
+            if pd.notna(r.get("bands")):
+                f[key + "_b"] = int(r.bands)
+                f[key + "_r"] = int(r.rows)
+        exact = e7[e7.method == "prefix"].set_index("threshold")
+        lsh = e7[e7.method == "lsh_matched"].set_index("threshold")
+        ratio_by_t = lsh.after_shingle_s_median / exact.after_shingle_s_median
+        f["E7_n"] = int(e7.n.iloc[0])
+        f["E7_prefix_faster_everywhere"] = bool((ratio_by_t > 1).all())
+        f["E7_lsh_over_prefix_min"] = float(ratio_by_t.min())
+        f["E7_lsh_over_prefix_max"] = float(ratio_by_t.max())
+        f["E7_lsh_recall_min"] = float(lsh.recall.min())
+        f["E7_lsh_recall_max"] = float(lsh.recall.max())
+        f["E7_prefix_cands_low_t"] = int(exact.candidates.iloc[0])
+        f["E7_prefix_cands_high_t"] = int(exact.candidates.iloc[-1])
+        f["E7_t_min"] = float(exact.index.min())
+        f["E7_t_max"] = float(exact.index.max())
+    e8 = d.get("E8", pd.DataFrame())
+    if len(e8):
+        f["E8_n"] = int(e8.n.iloc[0])
+        for _, r in e8.iterrows():
+            key = f"E8_{r.method}"
+            f[key + "_s"] = r.seconds_median
+            f[key + "_recall"] = r.recall
+            f[key + "_cands"] = int(r.candidates)
+            for col in ("exact_duplicates", "skipped_pairs", "largest_bucket"):
+                if pd.notna(r.get(col)):
+                    f[f"{key}_{col}"] = r[col]
+        f["E8_time_spread"] = float(e8.seconds_median.max() / e8.seconds_median.min())
+        f["E8_recall_min"] = float(e8.recall.min())
+
     caps = d["caps"]
     f["caps"] = [] if caps.empty else caps[caps.kind != "none"].to_dict("records")
     for cap in f["caps"]:
@@ -374,7 +417,7 @@ def summary_markdown(project: str = PROJECT) -> str:
         return markdown_table(df, cols)
 
     env = f.get("env", {})
-    out: List[str] = ["# Results summary (Week 15)", ""]
+    out: List[str] = ["# Results summary (final)", ""]
     out += [
         "Every number below is read from `results/processed/*.csv` by `tools/report_facts.py`; "
         "`python src/main.py report` rewrites this file, the tables and the charts without re-running anything.",
@@ -400,7 +443,11 @@ def summary_markdown(project: str = PROJECT) -> str:
             out.append(f"| {key} | {env[key]} |")
     if "exp_seconds" in f:
         per = ", ".join(f"{k} {v:.0f} s" for k, v in f["exp_seconds"].items())
-        out += ["", f"Wall time of the full run: {f['total_seconds'] / 60:.1f} minutes ({per})."]
+        out += [
+            "",
+            f"Wall time of the six main experiments E1-E6: {f['total_seconds'] / 60:.1f} minutes "
+            f"(per experiment: {per}).",
+        ]
     out += [""]
     out += SECTION_TEXT(f)
     for name, heading in (
@@ -410,6 +457,8 @@ def summary_markdown(project: str = PROJECT) -> str:
         ("E4", "E4 MinHash-LSH vs SimHash"),
         ("E5", "E5 20 Newsgroups"),
         ("E6", "E6 memory"),
+        ("E7", "E7 threshold sweep"),
+        ("E8", "E8 stage ablation"),
     ):
         marker = f"<!-- table {name} -->"
         idx = out.index(marker) if marker in out else None
@@ -553,6 +602,63 @@ def SECTION_TEXT(f: Facts) -> List[str]:  # noqa: N802 - a template, kept upper-
             f"per document were the same at every size measured ({', '.join(f'{s:,}' for s in sizes)})."
         )
         out += ["## E6: memory (synthetic)", "", text, "", "<!-- table E6 -->", ""]
+    if "E7_n" in f:
+        text = (
+            f"Question: at which threshold does the cheap stage start to pay? At n = {f['E7_n']:,}, for t from "
+            f"{f['E7_t_min']:.1f} to {f['E7_t_max']:.1f}, the exact prefix filter was compared with LSH using the "
+            f"banding whose s-curve threshold is closest to t (at most 128 hash functions). The prefix filter "
+            f"{'was faster at every threshold' if f['E7_prefix_faster_everywhere'] else 'was not faster at every threshold'}"
+            f": LSH took {f['E7_lsh_over_prefix_min']:.2f} to {f['E7_lsh_over_prefix_max']:.2f} times as long "
+            f"after shingling. The prefix filter's candidates grew from {f['E7_prefix_cands_high_t']:,} at "
+            f"t = {f['E7_t_max']:.1f} to {f['E7_prefix_cands_low_t']:,} at t = {f['E7_t_min']:.1f}. With a "
+            f"banding matched to t, LSH's recall was between "
+            f"{_r(f['E7_lsh_recall_min'])} and {_r(f['E7_lsh_recall_max'])}, because pairs near the threshold "
+            "collide with probability near one half. If LSH overtakes the exact join on this corpus, it does so "
+            "below the thresholds tested; with common tokens (character shingles, E3) it already does."
+        )
+        out += ["## E7: threshold sweep (synthetic)", "", text, "", "<!-- table E7 -->", ""]
+    if "E8_n" in f:
+        text = (
+            f"Question: what do the Bloom exact-duplicate stage and the bucket cap change? At n = {f['E8_n']:,}, "
+            f"the four LSH variants differed in time by a factor of at most {f['E8_time_spread']:.2f} and the "
+            f"lowest recall was {_r(f['E8_recall_min'])}. The synthetic corpus has "
+            f"{int(f.get('E8_lsh_bloom_exact_duplicates', 0)):,} exact copies and its largest bucket holds "
+            f"{int(f.get('E8_lsh_largest_bucket', 0)):,} documents, so neither stage had work to remove; their "
+            "value shows only on inputs with many exact copies or skewed buckets (see the stress tests)."
+        )
+        out += ["## E8: stage ablation (synthetic)", "", text, "", "<!-- table E8 -->", ""]
+    if "E1_nmax" in f and "E5_lsh_n" in f:
+        n, bn = f["E1_nmax"], f["E1_brute_n"]
+        out += [
+            "## Comparison to baselines",
+            "",
+            f"All four methods verify their candidates with the exact Jaccard similarity, so precision was 1.0 "
+            f"for every method in every experiment. Brute force is exact but quadratic (slope "
+            f"{f['E1_slope_brute']:.2f}) and was capped above n = {bn:,}. The prefix-filter join is exact, "
+            f"matched brute force at every size where both ran, and was faster than MinHash-LSH: "
+            f"{sig(f[f'E1_prefix_{n}_s'])} s at n = {n:,} against {sig(f[f'E1_lsh_{n}_s'])} s for MinHash-LSH, "
+            f"and {sig(f['E5_lsh_truth_seconds'])} s against {sig(f['E5_lsh_after_shingle_s'])} s for LSH's "
+            f"stages after shingling on 20 Newsgroups. SimHash was the fastest method overall "
+            f"({sig(f[f'E1_simhash_{n}_s'])} s at n = {n:,}) but found at most "
+            f"{_r(max(f['E4_synthetic_simhash_k6_recall'], f['E4_newsgroups_simhash_k6_recall']))} of the "
+            f"pairs. MinHash-LSH with the default (32, 4) banding reached recall {_r(f['E1_lsh_recall_min'])} or "
+            f"more at every E1 size and {_r(f['E5_lsh_recall'])} on 20 Newsgroups; bandings whose threshold is "
+            f"near t lose pairs (E2, E7).",
+            "",
+            "## Thesis outcome",
+            "",
+            f"The project's thesis was that a cheap stage (MinHash and LSH banding) decides where an exact stage "
+            f"(Jaccard verification) spends its time. E2 measured the price of the cheap stage: (32, 4) needed "
+            f"{f['E2_32x4_cands_per_true']:.2f} candidates per true pair for recall "
+            f"{_r(f['E2_32x4_recall'])}. The hypothesis that this makes LSH the fastest way to the exact answer "
+            f"was partly wrong on these corpora. Signing took {f['E1_lsh_sign_share']:.0%} of LSH's time at "
+            f"n = {n:,}, while the exact prefix filter, helped by rare word-shingle tokens, needed no signatures "
+            f"and was faster at every size. The cheap stage paid off where the prefix filter lost its power: "
+            f"with character 5-shingles the exact join generated {f['E3_char_truth_share']:.0%} of all pairs as "
+            f"candidates and was capped, while LSH still found every pair. The expected skewed buckets did not "
+            f"appear on 20 Newsgroups (largest bucket {int(f['E5_lsh_largest_bucket'])}).",
+            "",
+        ]
     out += ["## Failure cases found", ""]
     if "E3_char_cap_s" in f:
         out.append(

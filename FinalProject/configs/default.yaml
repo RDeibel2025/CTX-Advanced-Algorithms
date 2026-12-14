@@ -53,6 +53,12 @@ experiments:
     max_bucket: 100
   E6:                                          # memory per document
     sizes: [10000, 50000]
+  E7:                                          # threshold sweep (Week 16): prefix filter vs LSH with a
+    size: 10000                                # banding whose s-curve threshold is closest to each t
+    thresholds: [0.5, 0.6, 0.7, 0.8, 0.9]
+  E8:                                          # stage ablation (Week 16): Bloom stage and bucket cap
+    size: 10000
+    max_bucket: 100
   quick:                                       # --quick shrinks every size (for tests and smoke runs)
     sizes: [200, 400]
     size: 300
@@ -65,6 +71,7 @@ outputs:
   summary: results/summary.md
   charts: analysis/charts
   tables: analysis/tables
+  plots: results/plots                         # PNG and PDF copy of every chart
 
 hardware:                                      # "auto" values are filled at run time and written to
   platform: auto                               # results/raw/environment.csv

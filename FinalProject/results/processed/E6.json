@@ -1,0 +1,98 @@
+[
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":10000,
+  "structure":"shingle sets (Python)",
+  "retained_kib":160092.0,
+  "peak_kib":160106.0,
+  "retained_kib_per_doc":16.0092,
+  "peak_kib_per_doc":16.0106,
+  "mean_shingles_per_doc":221.608,
+  "array_kib_per_doc":null
+ },
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":10000,
+  "structure":"MinHash uint64 (128 values)",
+  "retained_kib":10000.3,
+  "peak_kib":12202.5,
+  "retained_kib_per_doc":1.00003,
+  "peak_kib_per_doc":1.22025,
+  "mean_shingles_per_doc":null,
+  "array_kib_per_doc":1.0
+ },
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":10000,
+  "structure":"MinHash uint32 (128 values)",
+  "retained_kib":5000.31,
+  "peak_kib":7202.5,
+  "retained_kib_per_doc":0.500031,
+  "peak_kib_per_doc":0.72025,
+  "mean_shingles_per_doc":null,
+  "array_kib_per_doc":0.5
+ },
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":10000,
+  "structure":"SimHash fingerprints (64-bit int)",
+  "retained_kib":434.496,
+  "peak_kib":732.156,
+  "retained_kib_per_doc":0.0434496,
+  "peak_kib_per_doc":0.0732156,
+  "mean_shingles_per_doc":null,
+  "array_kib_per_doc":null
+ },
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":50000,
+  "structure":"shingle sets (Python)",
+  "retained_kib":799519.0,
+  "peak_kib":799534.0,
+  "retained_kib_per_doc":15.9904,
+  "peak_kib_per_doc":15.9907,
+  "mean_shingles_per_doc":221.09,
+  "array_kib_per_doc":null
+ },
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":50000,
+  "structure":"MinHash uint64 (128 values)",
+  "retained_kib":50000.3,
+  "peak_kib":52202.5,
+  "retained_kib_per_doc":1.00001,
+  "peak_kib_per_doc":1.04405,
+  "mean_shingles_per_doc":null,
+  "array_kib_per_doc":1.0
+ },
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":50000,
+  "structure":"MinHash uint32 (128 values)",
+  "retained_kib":25000.3,
+  "peak_kib":27202.5,
+  "retained_kib_per_doc":0.500006,
+  "peak_kib_per_doc":0.54405,
+  "mean_shingles_per_doc":null,
+  "array_kib_per_doc":0.5
+ },
+ {
+  "experiment":"E6",
+  "dataset":"synthetic",
+  "n":50000,
+  "structure":"SimHash fingerprints (64-bit int)",
+  "retained_kib":2190.7,
+  "peak_kib":2489.48,
+  "retained_kib_per_doc":0.043814,
+  "peak_kib_per_doc":0.0497896,
+  "mean_shingles_per_doc":null,
+  "array_kib_per_doc":null
+ }
+]

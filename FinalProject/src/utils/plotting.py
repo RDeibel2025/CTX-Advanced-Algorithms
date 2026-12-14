@@ -174,9 +174,19 @@ VARIANT_LABELS = {
 }
 
 
+#: Extra folder that receives a PNG copy and a vector PDF of every chart (``results/plots``); set by
+#: :func:`utils.report.build_report`, ``None`` to write the PNG only.
+PLOTS_DIR = None
+
+
 def _save(fig: "plt.Figure", path: str) -> str:
     fig.tight_layout()
     fig.savefig(path, dpi=DPI)
+    if PLOTS_DIR:
+        os.makedirs(PLOTS_DIR, exist_ok=True)
+        stem = os.path.splitext(os.path.basename(path))[0]
+        fig.savefig(os.path.join(PLOTS_DIR, stem + ".png"), dpi=DPI)
+        fig.savefig(os.path.join(PLOTS_DIR, stem + ".pdf"))
     plt.close(fig)
     return path
 
@@ -547,6 +557,57 @@ def e6_memory(e6: pd.DataFrame, path: str) -> str:
     return _save(fig, path)
 
 
+def e7_threshold_sweep(e7: pd.DataFrame, path: str) -> str:
+    """E7: median seconds of the exact prefix filter and of LSH with a matched banding, against t."""
+    fig, ax = plt.subplots(figsize=(7.5, 4.6))
+    exact = e7[e7.method == "prefix"].sort_values("threshold")
+    lsh = e7[e7.method == "lsh_matched"].sort_values("threshold")
+    for g, style, label in (
+        (exact, METHOD_STYLE["prefix"], "prefix filter (exact)"),
+        (lsh, METHOD_STYLE["lsh"], "MinHash-LSH, banding matched to t"),
+    ):
+        yerr = [g.after_shingle_s_median - g.after_shingle_s_min, g.after_shingle_s_max - g.after_shingle_s_median]
+        ax.errorbar(g.threshold, g.after_shingle_s_median, yerr=yerr, capsize=3, linewidth=1.8, markersize=6,
+                    **{**style, "label": label})
+    for _, row in lsh.iterrows():
+        ax.annotate(f"({int(row.bands)}, {int(row.rows)})\nrecall {row.recall:.2f}",
+                    (row.threshold, row.after_shingle_s_median), textcoords="offset points", xytext=(0, 10),
+                    ha="center", fontsize=8)
+    ax.set_xlabel("Jaccard threshold t")
+    ax.set_ylabel("Seconds after shingling (median of 3)")
+    ax.set_title(f"E7: exact join vs LSH across thresholds (n = {int(e7.n.iloc[0]):,})")
+    ax.set_ylim(0, max(e7.after_shingle_s_max) * 1.3)
+    ax.grid(True, alpha=0.3)
+    ax.legend(loc="lower left", fontsize=9)
+    return _save(fig, path)
+
+
+def e8_stage_ablation(e8: pd.DataFrame, path: str) -> str:
+    """E8: median seconds per LSH variant (Bloom stage, bucket cap), split by stage, with recall."""
+    fig, ax = plt.subplots(figsize=(7.5, 4.4))
+    labels = {
+        m: m.replace("lsh_bloom_cap_", "Bloom + cap ").replace("lsh_cap_", "cap ").replace(
+            "lsh_bloom", "Bloom stage").replace("lsh", "LSH only")
+        for m in e8.method
+    }
+    x = np.arange(len(e8))
+    bottom = np.zeros(len(e8))
+    for col, color in STAGE_COLORS.items():
+        values = e8[f"{col}_median"].to_numpy()
+        ax.bar(x, values, bottom=bottom, color=color, width=0.6, label=STAGE_LABELS[col])
+        bottom += values
+    for xi, (total, rec) in enumerate(zip(bottom, e8.recall)):
+        ax.text(xi, total, f"{total:.1f} s\nrecall {rec:.3f}", ha="center", va="bottom", fontsize=8.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels([labels[m] for m in e8.method], fontsize=9)
+    ax.set_ylim(0, bottom.max() * 1.3)
+    ax.set_ylabel("Seconds (median of 3 per stage)")
+    ax.set_title(f"E8: stage ablation on {int(e8.n.iloc[0]):,} synthetic documents")
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=5, fontsize=8, frameon=False)
+    return _save(fig, path)
+
+
 def draw_experiment_charts(processed: str, charts: str, config: dict) -> list:
     """Draw every E1-E6 chart whose processed CSV exists; return the written paths."""
     os.makedirs(charts, exist_ok=True)
@@ -591,4 +652,10 @@ def draw_experiment_charts(processed: str, charts: str, config: dict) -> list:
     e6 = read("E6")
     if len(e6):
         out.append(e6_memory(e6, os.path.join(charts, "e6_memory_per_doc.png")))
+    e7 = read("E7")
+    if len(e7):
+        out.append(e7_threshold_sweep(e7, os.path.join(charts, "e7_threshold_sweep.png")))
+    e8 = read("E8")
+    if len(e8):
+        out.append(e8_stage_ablation(e8, os.path.join(charts, "e8_stage_ablation.png")))
     return out

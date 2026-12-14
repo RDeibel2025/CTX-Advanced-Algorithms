@@ -1,0 +1,26 @@
+[
+ {
+  "method":"brute",
+  "sizes_run":3,
+  "largest_n":5000,
+  "slope":1.95738
+ },
+ {
+  "method":"prefix",
+  "sizes_run":6,
+  "largest_n":50000,
+  "slope":1.1053
+ },
+ {
+  "method":"lsh",
+  "sizes_run":6,
+  "largest_n":50000,
+  "slope":1.05551
+ },
+ {
+  "method":"simhash",
+  "sizes_run":6,
+  "largest_n":50000,
+  "slope":1.0356
+ }
+]

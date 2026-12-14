@@ -8,3 +8,5 @@
 | E5 |  |  | none |  | no cap needed |
 | E6 |  |  | none |  | no cap needed |
 | E2 |  |  | none |  | no cap needed |
+| E7 |  |  | none |  | no cap needed |
+| E8 |  |  | none |  | no cap needed |
