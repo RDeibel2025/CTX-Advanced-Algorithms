@@ -92,6 +92,25 @@ EXPERIMENTS = [
         ["E6"],
         ["e6_memory_per_doc.png"],
     ),
+    (
+        "E7",
+        "Threshold sweep (Week 16)",
+        "At which threshold does the cheap stage start to pay?",
+        "10,000 synthetic documents; t from 0.5 to 0.9; the exact prefix filter against MinHash-LSH with the "
+        "banding whose s-curve threshold is closest to t (at most 128 hash functions).",
+        "Seconds after the shared shingling, candidates and recall per threshold.",
+        ["E7"],
+        ["e7_threshold_sweep.png"],
+    ),
+    (
+        "E8",
+        "Stage ablation (Week 16)",
+        "What do the Bloom exact-duplicate stage and the bucket cap change?",
+        "10,000 synthetic documents; MinHash-LSH alone, with the Bloom stage, with max_bucket = 100, and with both.",
+        "Time per stage, recall, exact copies removed and pairs skipped.",
+        ["E8"],
+        ["e8_stage_ablation.png"],
+    ),
 ]
 
 
@@ -100,7 +119,7 @@ def build() -> nbformat.NotebookNode:
         new_markdown_cell(
             "# Experiments: Near-Duplicate Detection with MinHash-LSH, Exact Joins and Verification\n\n"
             "CSC 5300 Advanced Algorithms, Final Project (Week 15 development). Robert Deibel.\n\n"
-            "**Status: experiments E1-E6 have been run.** This notebook loads the processed results "
+            "**Status: experiments E1-E8 have been run (E7 and E8 added in Week 16).** This notebook loads the processed results "
             "(`results/processed/*.csv`), shows every table and every chart (`analysis/charts/`), and keeps the "
             "experimental plan from Week 14 with each experiment marked as run. To reproduce: "
             "`python src/main.py experiments` (under 20 minutes on the recorded machine), then `python src/main.py report`, then "
@@ -117,7 +136,9 @@ def build() -> nbformat.NotebookNode:
             "- **Q5 (E4).** How much of the Jaccard pair set does SimHash find, compared with MinHash-LSH?\n"
             "- **Q6 (E5).** On real posts, what recall does LSH reach, how skewed are the buckets, and what does the "
             "bucket cap cost?\n"
-            "- **Q7 (E6).** How much memory do shingle sets and signatures take per document?"
+            "- **Q7 (E6).** How much memory do shingle sets and signatures take per document?\n"
+            "- **Q8 (E7).** At which threshold does LSH start to beat the exact prefix filter?\n"
+            "- **Q9 (E8).** What do the Bloom stage and the bucket cap change on synthetic text?"
         ),
         new_markdown_cell(
             "## Datasets\n\n"
@@ -184,7 +205,10 @@ def build() -> nbformat.NotebookNode:
             "| E4 MinHash-LSH vs SimHash | Q5 | 10,000 synthetic documents and 20 Newsgroups | recall and precision, "
             "time | run |\n"
             "| E5 Real corpus | Q6 | 20 Newsgroups, cap and Bloom variants | bucket sizes, cluster sizes | run |\n"
-            "| E6 Memory | Q7 | 10,000 and 50,000 documents | KiB per document | run |\n\n"
+            "| E6 Memory | Q7 | 10,000 and 50,000 documents | KiB per document | run |\n"
+            "| E7 Threshold sweep | Q8 | t from 0.5 to 0.9 at 10,000 documents | time vs t | run (Week 16) |\n"
+            "| E8 Stage ablation | Q9 | Bloom stage and bucket cap at 10,000 documents | time per variant | "
+            "run (Week 16) |\n\n"
             "The Week 14 early benchmark (1,196 documents at most) is kept unchanged in `results/week14_snapshot/`."
         ),
     ]

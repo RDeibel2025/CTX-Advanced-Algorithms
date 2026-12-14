@@ -47,8 +47,8 @@ from utils.datasets import DatasetUnavailable, load_newsgroups, synthetic_of_siz
 from utils.ingest import Document
 from utils.memory import retained_kib
 
-EXPERIMENTS = ("E1", "E2", "E3", "E4", "E5", "E6")
-TIME_COLUMNS = ("seconds", "shingle_s", "sign_s", "index_s", "verify_s", "cluster_s")
+EXPERIMENTS = ("E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8")
+TIME_COLUMNS = ("seconds", "shingle_s", "sign_s", "index_s", "verify_s", "cluster_s", "after_shingle_s")
 PairSet = Set[Tuple[int, int]]
 
 LOG = logging.getLogger("experiments")
@@ -742,6 +742,115 @@ class Runner:
         return rows
 
 
+    # ---------------------------------------------------------------- E7
+    @staticmethod
+    def matched_banding(t: float, num_perm: int = 128) -> Tuple[int, int]:
+        """The (b, r) with b * r <= num_perm whose s-curve threshold (1/b)^(1/r) is closest to ``t``.
+
+        Examples:
+            >>> Runner.matched_banding(0.7)
+            (16, 8)
+        """
+        best = min(
+            ((num_perm // r, r) for r in range(1, num_perm + 1) if num_perm // r >= 1),
+            key=lambda br: (abs(lsh_threshold(*br) - t), -br[0] * br[1]),
+        )
+        return best
+
+    def e7(self) -> List[Dict[str, Any]]:
+        """E7 threshold sweep: the exact prefix filter against LSH with a banding matched to each threshold."""
+        cfg = self.exp["E7"]
+        n = cfg["size"]
+        docs = self.corpus("synthetic", n)
+        rows: List[Dict[str, Any]] = []
+        for trial in range(self.trials):
+            sets, shingle_s = self.timed_shingles(self.pipeline(), docs)
+            for t in cfg["thresholds"]:
+                exact = self.pipeline(method="prefix", threshold=t).run(docs, shingle_sets=sets)
+                truth = pair_set(exact.pairs)
+                b, r = self.matched_banding(t, self.pipe["num_perm"])
+                approx = self.pipeline(method="lsh", threshold=t, bands=b, rows=r).run(
+                    docs, shingle_sets=sets
+                )
+                found = pair_set(approx.pairs)
+                recall, precision = recall_precision(found, truth)
+                for label, result in (("prefix", exact), ("lsh_matched", approx)):
+                    row = {
+                        "experiment": "E7",
+                        "dataset": "synthetic",
+                        "n": n,
+                        "threshold": t,
+                        "method": label,
+                        "trial": trial,
+                    }
+                    row.update(self.stage_row(result, shingle_s))
+                    row["after_shingle_s"] = row["seconds"] - shingle_s
+                    row.update(
+                        bands=b if label != "prefix" else None,
+                        rows=r if label != "prefix" else None,
+                        s_curve_threshold=lsh_threshold(b, r) if label != "prefix" else None,
+                        candidates=result.num_candidates,
+                        pairs=len(result.pairs),
+                        true_pairs=len(truth),
+                        recall=recall if label != "prefix" else 1.0,
+                        precision=precision if label != "prefix" else 1.0,
+                    )
+                    rows.append(row)
+                LOG.info(
+                    "E7 t=%.1f trial %d: prefix %.2f s (%d cands), LSH %dx%d %.2f s recall %.4f",
+                    t,
+                    trial,
+                    sum(exact.stage_seconds.values()),
+                    exact.num_candidates,
+                    b,
+                    r,
+                    sum(approx.stage_seconds.values()),
+                    recall or 0.0,
+                )
+            del sets
+        return rows
+
+    # ---------------------------------------------------------------- E8
+    def e8(self) -> List[Dict[str, Any]]:
+        """E8 stage ablation: LSH with and without the Bloom exact-duplicate stage and the bucket cap."""
+        cfg = self.exp["E8"]
+        n = cfg["size"]
+        cap = cfg["max_bucket"]
+        docs = self.corpus("synthetic", n)
+        truth, _ = self.truth("synthetic", n)
+        variants = [
+            ("lsh", {}),
+            ("lsh_bloom", {"exact_prefilter": True}),
+            (f"lsh_cap_{cap}", {"max_bucket": cap}),
+            (f"lsh_bloom_cap_{cap}", {"exact_prefilter": True, "max_bucket": cap}),
+        ]
+        rows: List[Dict[str, Any]] = []
+        for trial in range(self.trials):
+            for label, overrides in variants:
+                result = self.pipeline(**overrides).run(docs)
+                found = pair_set(result.pairs)
+                recall, precision = recall_precision(found, truth)
+                st = result.stats
+                row = {"experiment": "E8", "dataset": "synthetic", "n": n, "method": label, "trial": trial}
+                row.update(self.stage_row(result, result.stage_seconds.get("shingle", 0.0)))
+                row.update(
+                    candidates=result.num_candidates,
+                    pairs=len(found),
+                    true_pairs=len(truth),
+                    recall=recall,
+                    precision=precision,
+                    largest_bucket=st.get("largest_bucket"),
+                    skipped_pairs=st.get("skipped_pairs"),
+                    exact_duplicates=st.get("exact_duplicates"),
+                    bloom_false_positives=st.get("bloom_false_positives"),
+                )
+                rows.append(row)
+                LOG.info(
+                    "E8 %-18s trial %d: %.2f s, recall %.4f", label, trial, row["seconds"], recall or 0.0
+                )
+        return rows
+
+
 def _groups(n: int, pairs: Iterable[Tuple[int, int]]) -> List[List[int]]:
     from data_structures.union_find import UnionFind
 
@@ -864,7 +973,9 @@ def run_experiments(
         Dominated by E1: O(n) per method per size for LSH and SimHash, O(n^2)
         for brute force up to its cap.
     """
-    chosen = [e for e in EXPERIMENTS if not only or e in only]
+    chosen = [
+        e for e in EXPERIMENTS if (not only or e in only) and e in config["experiments"]
+    ]
     unknown = [e for e in (only or []) if e not in EXPERIMENTS]
     if unknown:
         raise ValueError(f"unknown experiments {unknown}; expected some of {EXPERIMENTS}")
@@ -907,9 +1018,15 @@ def run_experiments(
             agg = aggregate(rows, ["experiment", "dataset", "n", "method"])
             write_csv(os.path.join(processed, "E5_bucket_sizes.csv"), buckets)
             write_csv(os.path.join(processed, "E5_cluster_sizes.csv"), clusters)
-        else:
+        elif exp == "E6":
             rows = runner.e6()
             agg = rows
+        elif exp == "E7":
+            rows = runner.e7()
+            agg = aggregate(rows, ["experiment", "dataset", "n", "threshold", "method"])
+        else:
+            rows = runner.e8()
+            agg = aggregate(rows, ["experiment", "dataset", "n", "method"])
         write_csv(os.path.join(raw, f"{exp}.csv"), rows)
         write_csv(os.path.join(processed, f"{exp}.csv"), agg)
         elapsed[exp] = time.perf_counter() - t0
