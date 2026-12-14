@@ -1,4 +1,4 @@
-"""Performance: runtime, scalability, memory and stress checks (marked ``performance``; run by ``pytest -v``).
+"""Performance: runtime, scalability and memory checks (marked ``performance``; run by ``pytest -v``).
 
 These are sanity checks with slack, not benchmarks: the experiments (``python src/main.py experiments``)
 do the measuring. Each test stays under 15 s on the development laptop.
@@ -54,28 +54,4 @@ def test_memory_uint32_signatures_under_60_percent_of_uint64():
     assert kib32 < 0.6 * kib64
 
 
-def test_stress_20k_synthetic_run_completes():
-    docs = synthetic_of_size(20_000, seed=42)
-    # 64 hash functions (16 bands x 4 rows) keep this run inside the 15 s budget; 128 is tested elsewhere.
-    result = NearDupPipeline(num_perm=64, bands=16, rows=4, logger=QUIET).run(docs)
-    assert len(result.doc_ids) == 20_000 and result.pairs
-    assert all(v >= 0.7 for _, _, v in result.pairs)
-    assert all(len(c) >= 2 for c in result.clusters)
-
-
-def test_stress_randomized_property_50_seeded_corpora():
-    for seed in range(50):
-        rng = random.Random(seed)
-        docs = generate_corpus(
-            n_base=rng.randint(5, 40),
-            dup_fraction=rng.choice([0.0, 0.25, 0.6]),
-            max_variants=rng.randint(1, 4),
-            seed=seed,
-        )
-        t = rng.choice([0.5, 0.7, 0.9])
-        pipe = NearDupPipeline(threshold=t, logger=QUIET, seed=seed)
-        sets = pipe.shingle_all(docs)
-        truth = brute_force_pairs(sets, t)
-        assert prefix_filter_pairs(sets, t) == truth, f"seed {seed}"
-        precision, _, _ = precision_recall(pipe.run(docs).pairs, truth)
-        assert precision == 1.0, f"seed {seed}"
+# The stress cases (20k run, 50 seeded corpora) moved to tests/test_stress.py in Week 16.
